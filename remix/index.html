@@ -913,28 +913,33 @@ $('#curve').onclick=e=>{const b=e.target.closest('[data-cv]');if(!b)return;S.cur
 $('#ham').onclick=()=>{S.ham=!S.ham;save();applyFader();ui()};
 
 /* ---------- sample pads ---------- */
-const PADS=[['HIPHOP 1','var(--pink)',()=>airhorn()],['HIPHOP 2','var(--pink)',()=>scratch()],['HIPHOP 3','var(--vio)',()=>{const a=N(3.2);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(200+1800*Math.pow(t/3.2,2))/SR;a[i]=(rnd()*.6+((ph%1)*2-1)*.3)*Math.min(1,t/2.8)*(t>3.1?(3.2-t)/.1:1)}return svf(a,3000,.6,'b')}],
+const PADS0=[['HIPHOP 1','var(--pink)',()=>airhorn()],['HIPHOP 2','var(--pink)',()=>scratch()],['HIPHOP 3','var(--vio)',()=>{const a=N(3.2);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(200+1800*Math.pow(t/3.2,2))/SR;a[i]=(rnd()*.6+((ph%1)*2-1)*.3)*Math.min(1,t/2.8)*(t>3.1?(3.2-t)/.1:1)}return svf(a,3000,.6,'b')}],
  ['HIPHOP 4','var(--vio)',()=>room(mix([sub808({f:45,dec:.9,glide:12,gt:.08,len:2,drive:2.5}),1],[svf(noise(1,.25),900,.7,'l'),.5]),.4)],
  ['HIPHOP 5','var(--cyan)',()=>osc(3200,160,.05,.25,.5,3)],['HIPHOP 6','var(--cyan)',()=>{const a=N(1.6);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(700+300*S_(TAU*3*t))/SR;a[i]=((ph%1)<.5?1:-1)*.4*Math.min(1,t/.05)*(t>1.4?(1.6-t)/.2:1)}return svf(a,2500,.8,'l')}],
  ['HIPHOP 7','var(--amb)',()=>room(clap({f:1300,tail:.15}),.3)],['HIPHOP 8','var(--amb)',()=>room(stab({chord:[261.6,329.6,392,493.9],stabCut:3000,stabDec:.3}),.25)],
  ['Reggae Horn','var(--go)',()=>reggaeHorn()],['HIPHOP 9','var(--amb)',()=>dubSiren()],['HIPHOP 10','var(--red)',()=>gunShot()],['HIPHOP 11','var(--go)',()=>bomb()]];
+// 並び: 掛け声(ピンク)5 + Reggae Horn(緑) / 呼びかけフレーズ(水色)3 + 音ネタ(黄)3。NEW[n]=元の何番目のパッドか
+const PAD_ORDER=[0,1,7,11,5,8,2,4,10,3,9,6],HORN=5,
+  PAD_LOOK=[['HIP HOP','pink'],['Ah Yeah','pink'],['Hit It','pink'],['Fresh','pink'],['Bite It!','pink'],['Reggae Horn','go'],
+            ['Check It Out','cyan'],['Yo! Check This','cyan'],['Here We Go','cyan'],['Drum','amb'],['Break','amb'],['Scratch','amb']],
+  PADS=PAD_ORDER.map((o,n)=>[PAD_LOOK[n][0],`var(--${PAD_LOOK[n][1]})`,PADS0[o][2]]);
 let padBufs=[],padCustom={},sheetI=-1;
-function padName(i){if(S.pn&&S.pn[i])return S.pn[i];const c=padCustom[i];if(c&&i===8&&/レゲエ|reggae|horn|ホーン/i.test(c.name||''))return 'Reggae Horn';return c?c.name:PADS[i][0]}
-const SMP={0:'hh/hh01.mp3',1:'hh/hh02.mp3',2:'hh/hh03.mp3',3:'hh/hh04.mp3',4:'hh/hh05.mp3',5:'hh/hh06.mp3',6:'hh/hh07.mp3',7:'hh/hh08.mp3',8:'reggae-horn.mp3',9:'hh/hh09.mp3',10:'hh/hh10.mp3',11:'hh/hh11.mp3'};
+function padName(i){if(S.pn&&S.pn[i])return S.pn[i];const c=padCustom[i];if(c&&i===HORN&&/レゲエ|reggae|horn|ホーン/i.test(c.name||''))return 'Reggae Horn';return c?c.name:PADS[i][0]}
+const SMP0=['hh/hh01.mp3','hh/hh02.mp3','hh/hh03.mp3','hh/hh04.mp3','hh/hh05.mp3','hh/hh06.mp3','hh/hh07.mp3','hh/hh08.mp3','reggae-horn.mp3','hh/hh09.mp3','hh/hh10.mp3','hh/hh11.mp3'],SMP=Object.fromEntries(PAD_ORDER.map((o,n)=>[n,SMP0[o]]));
 let smpBuf={},smpLoading=false;
 // パッドの音: フリー素材のワンショット。ページに埋め込み済み(PAD_B64)ならそれを、なければ同じフォルダのmp3を読む。読めなければ合成音のまま
 function loadSmp(){if(smpLoading||!ac)return;smpLoading=true;const E=window.PAD_B64||{};
-  Promise.all(Object.entries(SMP).map(([i,f])=>(E[i]?Promise.resolve(Uint8Array.from(atob(E[i]),c=>c.charCodeAt(0)).buffer):fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}))
+  Promise.all(Object.entries(SMP).map(([i,f])=>(E[f]?Promise.resolve(Uint8Array.from(atob(E[f]),c=>c.charCodeAt(0)).buffer):fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}))
     .then(b=>ac.decodeAudioData(b)).then(x=>{smpBuf[i]=x}).catch(()=>{}))).then(()=>buildPads())}
 function buildPads(){seed=3;loadSmp();padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):smpBuf[i]||mkBuf(norm(p[2]())))}
 function renderPads(){$('#pads').innerHTML=PADS.map((p,i)=>`<button class="pad" data-p="${i}" style="--c:${p[1]}"><i></i>${padCustom[i]?'<em></em>':''}<span></span></button>`).join('');
   document.querySelectorAll('.pad').forEach((b,i)=>b.querySelector('span').textContent=padName(i))}
 const pvol=i=>S.pv[i]!=null?S.pv[i]:100;
-const CHOKE=new Set([8]),padLive={};let hEcho=null;
+const CHOKE=new Set([HORN]),padLive={};let hEcho=null;
 function hornEcho(){if(hEcho)return hEcho;const d=ac.createDelay(3),fb=g(.45),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),wet=g(.6);
   hp.type='highpass';hp.frequency.value=380;lp.type='lowpass';lp.frequency.value=2600;d.connect(hp);hp.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(padBus);hEcho={d};return hEcho}
 function hitPad(i){ctx();lastPad=i;if(CHOKE.has(i)&&padLive[i]){const o=padLive[i],t=ac.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.008);o.s.stop(t+.012)}
-  const s=ac.createBufferSource(),gg=g(pvol(i)/100);s.buffer=padBufs[i];s.connect(gg);gg.connect(padBus);if(i===8&&S.hecho){const E2=hornEcho(),bd=song?60/(song.bpm*S.rate):.5;E2.d.delayTime.setValueAtTime(Math.min(2.5,bd*.75),ac.currentTime);gg.connect(E2.d)}s.start();if(CHOKE.has(i))padLive[i]={s,g:gg};buzz()}
+  const s=ac.createBufferSource(),gg=g(pvol(i)/100);s.buffer=padBufs[i];s.connect(gg);gg.connect(padBus);if(i===HORN&&S.hecho){const E2=hornEcho(),bd=song?60/(song.bpm*S.rate):.5;E2.d.delayTime.setValueAtTime(Math.min(2.5,bd*.75),ac.currentTime);gg.connect(E2.d)}s.start();if(CHOKE.has(i))padLive[i]={s,g:gg};buzz()}
 let lp=null;
 $('#pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();const i=+b.dataset.p;hitPad(i);b.classList.add('dn');
   lp={i,b,t:setTimeout(()=>{lp&&(lp.done=true);openSheet(i)},550)}});
@@ -1097,7 +1102,9 @@ $('#mplay').onclick=()=>$('#play').click();$('#mbeat').onclick=()=>$('#beatOn').
 setTheme(S.theme||'neon');go(location.hash.slice(1)||'remix');
 renderPads();ui();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})}catch(e){}
-idb().then(async()=>{for(let i=0;i<PADS.length;i++){const v=await iget('pad'+i);if(v)padCustom[i]=v}renderPads();if(ac)buildPads();await libInit()});
+idb().then(async()=>{if((S.padv||1)<2){try{const old=[];for(let o=0;o<12;o++)old[o]=await iget('pad'+o);const pv=[];
+    for(let n=0;n<12;n++){const o=PAD_ORDER[n];await iset('pad'+n,old[o]||null);if(S.pv[o]!=null)pv[n]=S.pv[o]}S.pv=pv;S.pn={};S.padv=2;saveNow()}catch(e){}}
+  for(let i=0;i<PADS.length;i++){const v=await iget('pad'+i);if(v)padCustom[i]=v}renderPads();if(ac)buildPads();await libInit()});
 }
 </script>
 </body>
