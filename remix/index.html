@@ -324,7 +324,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
   <section class="card" data-pg="pads" aria-label="サンプル">
     <h2>SAMPLES <b>音を被せる</b></h2>
     <div class="pads" id="pads"></div>
-    <div class="row"><label class="f" style="flex:1;grid-template-columns:3.4em 1fr 2.6em"><span class="jp" style="white-space:nowrap">音量</span><input type="range" id="svol" min="0" max="150" value="90" aria-label="サンプル全体の音量"><output id="svolo">90</output></label></div>
+    <div class="row"><label class="f" style="flex:1;grid-template-columns:3.4em 1fr 2.6em"><span class="jp" style="white-space:nowrap">音量</span><input type="range" id="svol" min="0" max="150" value="90" aria-label="サンプル全体の音量"><output id="svolo">90</output></label><button class="btn jp" id="hecho" style="flex:none;min-height:40px" aria-label="REGGAEパッドにテンポに合ったエコーを付ける">ホーンエコー</button></div>
     <div class="xy pxy"><div class="xyd"></div><span class="xl">こもらせる</span><span class="xr">シャリシャリ</span><span class="xv">FILTER OFF</span></div>
     <div class="cuts rolls"><span class="lab">ROLL</span><button data-roll="4">1/4</button><button data-roll="8">1/8</button><button data-roll="16">1/16</button><button data-roll="32">1/32</button><button class="bldT" aria-label="ロール中にフィルターが開いていくビルドアップ">BUILD</button></div>
     <div class="hold"><button data-h="thr">ECHO OUT</button><button data-h="wash">WASH</button><button data-h="stop">TAPE STOP</button><button data-h="pull">PULL UP</button></div>
@@ -461,7 +461,7 @@ function zip(name,data){let c=0xFFFFFFFF;for(let i=0;i<data.length;i++)c=CRC[(c^
 
 /* ---------- state ---------- */
 const PRE=[['SLOWED+REVERB',.85,55,0],['SLOWED',.8,25,0],['ORIGINAL',1,0,0],['SPED UP',1.25,0,0],['NIGHTCORE',1.35,0,0],['DAYCORE',.75,40,1]];
-let S={theme:'neon',curId:null,plat:0,neta:0,xf:.5,curve:0,ham:false,rate:1,keep:false,vol:80,genre:0,voc:0,fx:{rev:0,dly:0,cr:0,x:.5,y:.2,hold:false},cues:[null,null,null,null],feel:{w:50,r:50,a:50},clk:false,svol:90,pv:[],build:true};
+let S={theme:'neon',curId:null,plat:0,neta:0,xf:.5,curve:0,ham:false,rate:1,keep:false,vol:80,genre:0,voc:0,fx:{rev:0,dly:0,cr:0,x:.5,y:.2,hold:false},cues:[null,null,null,null],feel:{w:50,r:50,a:50},clk:false,svol:90,pv:[],build:true,hecho:false};
 try{const s=JSON.parse(localStorage.getItem('remixkun')||'null');if(s)S={...S,...s,fx:{...S.fx,...(s.fx||{})},feel:{...S.feel,...(s.feel||{})}}}catch(e){}
 let svT;const save=()=>{if(typeof libTouch==='function')libTouch();clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('remixkun',JSON.stringify(S))}catch(e){}},250)};
 let song=null;            // {buf, name, bpm, beats, b0, peaks}
@@ -916,13 +916,18 @@ const PADS=[['AIR HORN','var(--pink)',()=>airhorn()],['SCRATCH','var(--pink)',()
  ['CLAP','var(--amb)',()=>room(clap({f:1300,tail:.15}),.3)],['STAB','var(--amb)',()=>room(stab({chord:[261.6,329.6,392,493.9],stabCut:3000,stabDec:.3}),.25)],
  ['REGGAE','var(--go)',()=>reggaeHorn()],['DUB SIREN','var(--amb)',()=>dubSiren()],['GUN SHOT','var(--red)',()=>gunShot()],['BOMB','var(--go)',()=>bomb()]];
 let padBufs=[],padCustom={},sheetI=-1;
-function buildPads(){seed=3;padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):mkBuf(norm(p[2]())))}
+let hornBuf=null,hornLoading=false;
+function loadHorn(){if(hornBuf||hornLoading||!window.HORN_B64||!ac)return;hornLoading=true;const b=Uint8Array.from(atob(window.HORN_B64),c=>c.charCodeAt(0)).buffer;
+  ac.decodeAudioData(b).then(x=>{hornBuf=x;buildPads()}).catch(()=>{hornLoading=false})}
+function buildPads(){seed=3;loadHorn();padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):i===8&&hornBuf?hornBuf:mkBuf(norm(p[2]())))}
 function renderPads(){$('#pads').innerHTML=PADS.map((p,i)=>`<button class="pad" data-p="${i}" style="--c:${p[1]}"><i></i>${padCustom[i]?'<em></em>':''}<span></span></button>`).join('');
   document.querySelectorAll('.pad').forEach((b,i)=>b.querySelector('span').textContent=padCustom[i]?padCustom[i].name:PADS[i][0])}
 const pvol=i=>S.pv[i]!=null?S.pv[i]:100;
-const CHOKE=new Set([8]),padLive={};
+const CHOKE=new Set([8]),padLive={};let hEcho=null;
+function hornEcho(){if(hEcho)return hEcho;const d=ac.createDelay(3),fb=g(.45),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),wet=g(.6);
+  hp.type='highpass';hp.frequency.value=380;lp.type='lowpass';lp.frequency.value=2600;d.connect(hp);hp.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(padBus);hEcho={d};return hEcho}
 function hitPad(i){ctx();lastPad=i;if(CHOKE.has(i)&&padLive[i]){const o=padLive[i],t=ac.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.008);o.s.stop(t+.012)}
-  const s=ac.createBufferSource(),gg=g(pvol(i)/100);s.buffer=padBufs[i];s.connect(gg);gg.connect(padBus);s.start();if(CHOKE.has(i))padLive[i]={s,g:gg};buzz()}
+  const s=ac.createBufferSource(),gg=g(pvol(i)/100);s.buffer=padBufs[i];s.connect(gg);gg.connect(padBus);if(i===8&&S.hecho){const E2=hornEcho(),bd=song?60/(song.bpm*S.rate):.5;E2.d.delayTime.setValueAtTime(Math.min(2.5,bd*.75),ac.currentTime);gg.connect(E2.d)}s.start();if(CHOKE.has(i))padLive[i]={s,g:gg};buzz()}
 let lp=null;
 $('#pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();const i=+b.dataset.p;hitPad(i);b.classList.add('dn');
   lp={i,b,t:setTimeout(()=>{lp&&(lp.done=true);openSheet(i)},550)}});
@@ -990,7 +995,7 @@ function ui(){$('#empty').hidden=!!song;$('#ttl').textContent=song?song.name:'�
   document.querySelectorAll('[data-pr]').forEach(b=>b.classList.toggle('on',Math.abs(S.rate-PRE[+b.dataset.pr][1])<.001));
   $('#kills').innerHTML=[['LOW','キック・ベース'],['MID','声・メロディ'],['HIGH','ハイハット']].map(([n,s],i)=>`<button class="${kill[i]?'off':''}" data-k="${i}">${n}<small>${s}</small></button>`).join('');
   document.querySelectorAll('#voc button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.voc));
-  $('#clk').classList.toggle('on',S.clk);document.querySelectorAll('.bldT').forEach(x=>x.classList.toggle('lit',S.build));$('#ura').classList.toggle('on',ura);$('#svol').value=S.svol;$('#svolo').textContent=S.svol;for(const k of['w','r','a']){$('#f'+k).value=S.feel[k];$('#f'+k+'o').textContent=S.feel[k]}
+  $('#clk').classList.toggle('on',S.clk);document.querySelectorAll('.bldT').forEach(x=>x.classList.toggle('lit',S.build));$('#hecho').classList.toggle('on',S.hecho);$('#ura').classList.toggle('on',ura);$('#svol').value=S.svol;$('#svolo').textContent=S.svol;for(const k of['w','r','a']){$('#f'+k).value=S.feel[k];$('#f'+k+'o').textContent=S.feel[k]}
   $('#beatOn').textContent='BEAT '+(beatOn?'ON':'OFF');$('#beatOn').classList.toggle('on',beatOn);$('#bvol').value=S.vol;$('#bvolo').textContent=S.vol;
   if(!$('#genres').children.length)$('#genres').innerHTML=GEN.map((x,i)=>`<button data-g="${i}">${x.n}</button>`).join('');
   document.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',+b.dataset.g===S.genre));
@@ -1035,6 +1040,7 @@ document.querySelectorAll('[data-roll]').forEach(b=>{const div=+b.dataset.roll,a
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}rollStart(div);if(roll)all().forEach(x=>x.classList.add('on'));buzz()});
   const up=()=>{rollStop(div);all().forEach(x=>x.classList.remove('on'))};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('contextmenu',e=>e.preventDefault())});
 document.querySelectorAll('.bldT').forEach(b=>b.onclick=()=>{S.build=!S.build;save();ui();toast(S.build?'BUILD ON：ロール中に曲がシャ〜ッと明るくなっていくよ':'BUILD OFF：ロールだけ鳴るよ')});
+$('#hecho').onclick=()=>{S.hecho=!S.hecho;save();ui();toast(S.hecho?'REGGAEパッドにエコーが付くよ（曲のテンポに合わせて「ドゥン・ドゥン…」）':'ホーンエコー OFF')};
 $('#ura').onclick=()=>{if(!song){toast('先に曲を読み込んでね');return}ctx();ura=!ura;if(ura&&playing){lock=true;schedN=null}ui();if(ura)toast('拍の裏（ンチャ、ンチャのチャ）にハイハットが入るよ')};
 $('#svol').addEventListener('input',e=>{S.svol=+e.target.value;$('#svolo').textContent=S.svol;if(ac)padBus.gain.setTargetAtTime(S.svol/100,ac.currentTime,.03);save()});
 $('#pvol').addEventListener('input',e=>{if(sheetI<0)return;const v=+e.target.value;S.pv[sheetI]=v;$('#pvolo').textContent=v;save()});
