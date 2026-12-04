@@ -429,12 +429,12 @@ const tamb=()=>mix([svf(metal(2.3,.1,.35),7000,1,'h'),.8],[svf(noise(.35,.09,.00
 function scratch(){const a=N(.42);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR,r=Math.abs(S_(TAU*3.2*t));ph+=(250+1100*r)/SR;a[i]=(((ph%1)*2-1)*.5*r**.6+rnd()*.3*r)*E(-t/.5)}return svf(a,1400,.7,'b')}
 function airhorn(){const a=N(.95),fs=[466,469,463,932],ph=fs.map(()=>0);let e=0;for(let i=0;i<a.length;i++){const t=i/SR,on=t<.12||(t>.15&&t<.27)||t>.30;
   e+=((on?(t>.3?E(-(t-.3)/.35):1):0)-e)*.004;let v=0;fs.forEach((f,k)=>{ph[k]+=f/SR;v+=2*(ph[k]%1)-1});a[i]=Math.tanh(v*.6)*e}return svf(a,1800,.9,'b')}
-// レゲエ: サウンドシステムの「ポォ〜ゥ」— 1発の長いホーン、出だしで少しせり上がり、最後に息切れして音程が落ちる
-function reggaeHorn(){const len=1.45,a=N(len),fs=[392,394.5,389.5,196.2],ph=fs.map(()=>rnd()+1);let e=0;
-  for(let i=0;i<a.length;i++){const t=i/SR,scoop=1-.06*E(-t/.05),fall=t>1.0?Math.pow(2,-5*Math.pow((t-1.0)/.45,1.6)/12):1,vib=1+.004*S_(TAU*5.2*t)*Math.min(1,t/.4);
-    const tgt=t<1.0?1:Math.max(0,1-Math.pow((t-1.0)/.45,1.3));e+=(tgt-e)*(t<.05?.006:.002);let v=0;fs.forEach((f,k)=>{ph[k]+=f*scoop*fall*vib/SR;v+=2*(ph[k]%1)-1});
-    a[i]=Math.tanh(v*.75+rnd()*.05)*e}
-  return room(mix([svf(a,1500,.8,'b'),1],[svf(a,650,.6,'b'),.7]),.18)}
+// レゲエ: サウンドシステムの「ポォ〜ゥ」— 高い音から一気に下がって、平らにブーッと伸びてスパッと切れる（実物のホーンの倍音の並びに合わせた加算合成）
+function reggaeHorn(){const H=[.35,1,.26,.85,.24,.43,.29,.58,.53,.2,.24,.22,.08,.07,.04,.03,.04,.11,.1,.03],body=1.45,len=body+.5,a=N(len),ph=H.map(()=>rnd()+1);let ff=0;
+  for(let i=0;i<a.length;i++){const t=i/SR,f=302*(1+.0015*S_(TAU*6*t))+150*E(-t/.095),env=Math.min(1,t/.012)*(t<body?1-.22*t/body:Math.max(0,1-(t-body)/.04));if(env<=0&&t>body){a[i]=0;continue}
+    let v=0;for(let k=0;k<H.length;k++){const fk=f*(k+1);if(fk>SR*.45)break;ph[k]+=fk/SR;v+=H[k]*S_(TAU*ph[k])}
+    ff+=(rnd()-ff)*.05;a[i]=Math.tanh(v*.55*(1+ff*.08))*env}
+  return room(a,.22,.9)}
 // ダブ・サイレン: ウィウィウィ…と上がっていくサイレンにダブのエコー
 function dubSiren(){const len=2.0,a=N(len);let ph=0;
   for(let i=0;i<a.length;i++){const t=i/SR,lfo=(t*6.5)%1,f=(330+260*t/len)*(1+1.1*lfo);ph+=f/SR;a[i]=((ph%1)<.5?.5:-.5)*Math.min(1,t/.02)*(t>1.85?(2-t)/.15:1)}
@@ -920,7 +920,9 @@ function buildPads(){seed=3;padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom
 function renderPads(){$('#pads').innerHTML=PADS.map((p,i)=>`<button class="pad" data-p="${i}" style="--c:${p[1]}"><i></i>${padCustom[i]?'<em></em>':''}<span></span></button>`).join('');
   document.querySelectorAll('.pad').forEach((b,i)=>b.querySelector('span').textContent=padCustom[i]?padCustom[i].name:PADS[i][0])}
 const pvol=i=>S.pv[i]!=null?S.pv[i]:100;
-function hitPad(i){ctx();lastPad=i;const s=ac.createBufferSource(),gg=g(pvol(i)/100);s.buffer=padBufs[i];s.connect(gg);gg.connect(padBus);s.start();buzz()}
+const CHOKE=new Set([8]),padLive={};
+function hitPad(i){ctx();lastPad=i;if(CHOKE.has(i)&&padLive[i]){const o=padLive[i],t=ac.currentTime;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.008);o.s.stop(t+.012)}
+  const s=ac.createBufferSource(),gg=g(pvol(i)/100);s.buffer=padBufs[i];s.connect(gg);gg.connect(padBus);s.start();if(CHOKE.has(i))padLive[i]={s,g:gg};buzz()}
 let lp=null;
 $('#pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();const i=+b.dataset.p;hitPad(i);b.classList.add('dn');
   lp={i,b,t:setTimeout(()=>{lp&&(lp.done=true);openSheet(i)},550)}});
