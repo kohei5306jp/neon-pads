@@ -917,8 +917,10 @@ const PADS=[['AIR HORN','var(--pink)',()=>airhorn()],['SCRATCH','var(--pink)',()
  ['REGGAE','var(--go)',()=>reggaeHorn()],['DUB SIREN','var(--amb)',()=>dubSiren()],['GUN SHOT','var(--red)',()=>gunShot()],['BOMB','var(--go)',()=>bomb()]];
 let padBufs=[],padCustom={},sheetI=-1;
 let hornBuf=null,hornLoading=false;
-function loadHorn(){if(hornBuf||hornLoading||!window.HORN_B64||!ac)return;hornLoading=true;const b=Uint8Array.from(atob(window.HORN_B64),c=>c.charCodeAt(0)).buffer;
-  ac.decodeAudioData(b).then(x=>{hornBuf=x;buildPads()}).catch(()=>{hornLoading=false})}
+// REGGAEパッドの音: レゲエホーン1発（フリー素材）。ページに埋め込み済みならそれを、なければ同じフォルダの reggae-horn.mp3 を読む
+function loadHorn(){if(hornBuf||hornLoading||!ac)return;hornLoading=true;
+  const src=window.HORN_B64?Promise.resolve(Uint8Array.from(atob(window.HORN_B64),c=>c.charCodeAt(0)).buffer):fetch('reggae-horn.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
+  src.then(b=>ac.decodeAudioData(b)).then(x=>{hornBuf=x;buildPads()}).catch(()=>{hornLoading=false})}
 function buildPads(){seed=3;loadHorn();padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):i===8&&hornBuf?hornBuf:mkBuf(norm(p[2]())))}
 function renderPads(){$('#pads').innerHTML=PADS.map((p,i)=>`<button class="pad" data-p="${i}" style="--c:${p[1]}"><i></i>${padCustom[i]?'<em></em>':''}<span></span></button>`).join('');
   document.querySelectorAll('.pad').forEach((b,i)=>b.querySelector('span').textContent=padCustom[i]?padCustom[i].name:PADS[i][0])}
