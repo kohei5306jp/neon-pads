@@ -68,6 +68,7 @@ font:15px/1.5 var(--fb);overflow-x:clip;-webkit-user-select:none;user-select:non
 .cuts{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;align-items:center}
 .cuts button{height:54px;border-radius:12px;border:1.5px solid var(--pink);background:color-mix(in srgb,var(--pink) 15%,var(--well));color:color-mix(in srgb,var(--pink) 55%,var(--ink));font:900 13px var(--fn);touch-action:none;cursor:pointer}
 .cuts button.on{background:var(--pink);color:var(--on);box-shadow:0 0 18px var(--pink)}
+.tin{flex:1;min-width:0;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--well);color:var(--ink);font:700 16px var(--fn);padding:0 12px}.tin:focus{outline:none;border-color:var(--cyan)}
 .cuts.rolls{grid-template-columns:auto repeat(5,minmax(0,1fr));margin:2px 0 8px}.rolls button{border-color:var(--amb);background:color-mix(in srgb,var(--amb) 14%,var(--well));color:color-mix(in srgb,var(--amb) 60%,var(--ink))}.rolls button.on{background:var(--amb);color:var(--on);box-shadow:0 0 18px var(--amb)}.rolls .bldT{font-size:11px;border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 12%,var(--well));color:color-mix(in srgb,var(--cyan) 60%,var(--ink))}.rolls .bldT.lit{background:color-mix(in srgb,var(--cyan) 35%,var(--well));color:var(--ink);box-shadow:0 0 12px color-mix(in srgb,var(--cyan) 60%,transparent)}
 #ham.on{border-color:var(--amb);color:var(--amb)}
 .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -364,6 +365,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
 </div>
 <div class="sheet" id="sheet" aria-hidden="true">
   <h3><span id="shT">パッド</span><button class="btn" id="shX" aria-label="閉じる">✕</button></h3>
+  <div class="row"><span class="lab jp">名前</span><input id="pname" class="tin" maxlength="16" autocomplete="off" aria-label="パッドの名前"><button class="btn jp" id="pnRes" style="flex:none">戻す</button></div>
   <div class="row"><button class="btn jp" id="pFile">ファイルから</button><button class="btn jp" id="pMic">マイクで録る（4秒）</button></div>
   <div class="row"><span class="lab">曲から</span><button class="btn jp" data-cut="1">1拍</button><button class="btn jp" data-cut="2">2拍</button><button class="btn jp" data-cut="4">1小節</button></div>
   <p class="note">「曲から」は、いま再生している位置から切り取ります。</p>
@@ -461,9 +463,10 @@ function zip(name,data){let c=0xFFFFFFFF;for(let i=0;i<data.length;i++)c=CRC[(c^
 
 /* ---------- state ---------- */
 const PRE=[['SLOWED+REVERB',.85,55,0],['SLOWED',.8,25,0],['ORIGINAL',1,0,0],['SPED UP',1.25,0,0],['NIGHTCORE',1.35,0,0],['DAYCORE',.75,40,1]];
-let S={theme:'neon',curId:null,plat:0,neta:0,xf:.5,curve:0,ham:false,rate:1,keep:false,vol:80,genre:0,voc:0,fx:{rev:0,dly:0,cr:0,x:.5,y:.2,hold:false},cues:[null,null,null,null],feel:{w:50,r:50,a:50},clk:false,svol:90,pv:[],build:true,hecho:false};
-try{const s=JSON.parse(localStorage.getItem('remixkun')||'null');if(s)S={...S,...s,fx:{...S.fx,...(s.fx||{})},feel:{...S.feel,...(s.feel||{})}}}catch(e){}
+let S={theme:'neon',curId:null,plat:0,neta:0,xf:.5,curve:0,ham:false,rate:1,keep:false,vol:80,genre:0,voc:0,fx:{rev:0,dly:0,cr:0,x:.5,y:.2,hold:false},cues:[null,null,null,null],feel:{w:50,r:50,a:50},clk:false,svol:90,pv:[],build:true,hecho:false,pn:{}};
+try{const s=JSON.parse(localStorage.getItem('remixkun')||'null');if(s)S={...S,...s,fx:{...S.fx,...(s.fx||{})},feel:{...S.feel,...(s.feel||{})},pn:{...(s.pn||{})}}}catch(e){}
 let svT;const save=()=>{if(typeof libTouch==='function')libTouch();clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('remixkun',JSON.stringify(S))}catch(e){}},250)};
+const saveNow=()=>{clearTimeout(svT);try{localStorage.setItem('remixkun',JSON.stringify(S))}catch(e){}};addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 let song=null;            // {buf, name, bpm, beats, b0, peaks}
 let fxX=S.fx.hold?S.fx.x:.5,fxY=S.fx.y,thr=false,wash=false,beatOn=false,loopBars=0,loopAB=null;
 const kill=[false,false,false];
@@ -916,6 +919,7 @@ const PADS=[['AIR HORN','var(--pink)',()=>airhorn()],['SCRATCH','var(--pink)',()
  ['CLAP','var(--amb)',()=>room(clap({f:1300,tail:.15}),.3)],['STAB','var(--amb)',()=>room(stab({chord:[261.6,329.6,392,493.9],stabCut:3000,stabDec:.3}),.25)],
  ['Reggae Horn','var(--go)',()=>reggaeHorn()],['DUB SIREN','var(--amb)',()=>dubSiren()],['GUN SHOT','var(--red)',()=>gunShot()],['BOMB','var(--go)',()=>bomb()]];
 let padBufs=[],padCustom={},sheetI=-1;
+function padName(i){if(S.pn&&S.pn[i])return S.pn[i];const c=padCustom[i];if(c&&i===8&&/レゲエ|reggae|horn|ホーン/i.test(c.name||''))return 'Reggae Horn';return c?c.name:PADS[i][0]}
 let hornBuf=null,hornLoading=false;
 // Reggae Hornパッドの音: レゲエホーン1発（フリー素材）。ページに埋め込み済みならそれを、なければ同じフォルダの reggae-horn.mp3 を読む
 function loadHorn(){if(hornBuf||hornLoading||!ac)return;hornLoading=true;
@@ -923,7 +927,7 @@ function loadHorn(){if(hornBuf||hornLoading||!ac)return;hornLoading=true;
   src.then(b=>ac.decodeAudioData(b)).then(x=>{hornBuf=x;buildPads()}).catch(()=>{hornLoading=false})}
 function buildPads(){seed=3;loadHorn();padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):i===8&&hornBuf?hornBuf:mkBuf(norm(p[2]())))}
 function renderPads(){$('#pads').innerHTML=PADS.map((p,i)=>`<button class="pad" data-p="${i}" style="--c:${p[1]}"><i></i>${padCustom[i]?'<em></em>':''}<span></span></button>`).join('');
-  document.querySelectorAll('.pad').forEach((b,i)=>b.querySelector('span').textContent=padCustom[i]?padCustom[i].name:PADS[i][0])}
+  document.querySelectorAll('.pad').forEach((b,i)=>b.querySelector('span').textContent=padName(i))}
 const pvol=i=>S.pv[i]!=null?S.pv[i]:100;
 const CHOKE=new Set([8]),padLive={};let hEcho=null;
 function hornEcho(){if(hEcho)return hEcho;const d=ac.createDelay(3),fb=g(.45),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),wet=g(.6);
@@ -935,7 +939,7 @@ $('#pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');i
   lp={i,b,t:setTimeout(()=>{lp&&(lp.done=true);openSheet(i)},550)}});
 const padUp=()=>{if(!lp)return;clearTimeout(lp.t);lp.b.classList.remove('dn');lp=null};
 addEventListener('pointerup',padUp);addEventListener('pointercancel',padUp);
-function openSheet(i){sheetI=i;$('#pvol').value=pvol(i);$('#pvolo').textContent=pvol(i);$('#shT').textContent=`パッド${i+1}（${padCustom[i]?padCustom[i].name:PADS[i][0]}）の音を変える`;$('#sheet').classList.add('open');$('#sheet').setAttribute('aria-hidden','false')}
+function openSheet(i){sheetI=i;$('#pvol').value=pvol(i);$('#pvolo').textContent=pvol(i);$('#shT').textContent=`パッド${i+1}（${padName(i)}）`;$('#pname').value=S.pn[i]||'';$('#pname').placeholder=padName(i);$('#sheet').classList.add('open');$('#sheet').setAttribute('aria-hidden','false')}
 function closeSheet(){$('#sheet').classList.remove('open');$('#sheet').setAttribute('aria-hidden','true')}
 $('#shX').onclick=closeSheet;
 function setPad(i,d,sr,name){let pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));if(pk<.003){toast('音が小さすぎて使えなかったよ');return}for(let j=0;j<d.length;j++)d[j]*=.95/pk;
@@ -951,6 +955,8 @@ $('#pMic').onclick=async()=>{const md=navigator.mediaDevices;let st;try{if(!md||
 document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{if(!song){toast('先に曲を読み込んでね');return}const beats=+b.dataset.cut,k=Math.round(beatPosAt(posNow())),
   st=Math.max(0,timeOfBeat(k)),sr=song.buf.sampleRate,a=Math.floor(st*sr),n=Math.floor((timeOfBeat(k+beats)-st)*sr),L=song.buf.getChannelData(0),R=song.buf.getChannelData(1),d=new Float32Array(Math.min(n,L.length-a));
   for(let i=0;i<d.length;i++)d[i]=(L[a+i]+R[a+i])/2;setPad(sheetI,d,sr,`CUT ${fmt(st)}`)});
+$('#pname').addEventListener('input',e=>{if(sheetI<0)return;const v=e.target.value.trim();if(v)S.pn[sheetI]=v;else delete S.pn[sheetI];save();renderPads();$('#shT').textContent=`パッド${sheetI+1}（${padName(sheetI)}）`});
+$('#pnRes').onclick=()=>{if(sheetI<0)return;delete S.pn[sheetI];$('#pname').value='';save();renderPads();$('#pname').placeholder=padName(sheetI);$('#shT').textContent=`パッド${sheetI+1}（${padName(sheetI)}）`};
 $('#pRes').onclick=()=>{if(sheetI<0)return;delete padCustom[sheetI];iset('pad'+sheetI,null);buildPads();renderPads();closeSheet();toast('元の音に戻したよ')};
 
 /* ---------- recording (what you hear) ---------- */
