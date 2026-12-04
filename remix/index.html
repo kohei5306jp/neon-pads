@@ -324,7 +324,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
   <section class="card" data-pg="pads" aria-label="サンプル">
     <h2>SAMPLES <b>音を被せる</b></h2>
     <div class="pads" id="pads"></div>
-    <div class="row"><label class="f" style="flex:1;grid-template-columns:3.4em 1fr 2.6em"><span class="jp" style="white-space:nowrap">音量</span><input type="range" id="svol" min="0" max="150" value="90" aria-label="サンプル全体の音量"><output id="svolo">90</output></label><button class="btn jp" id="hecho" style="flex:none;min-height:40px" aria-label="REGGAEパッドにテンポに合ったエコーを付ける">ホーンエコー</button></div>
+    <div class="row"><label class="f" style="flex:1;grid-template-columns:3.4em 1fr 2.6em"><span class="jp" style="white-space:nowrap">音量</span><input type="range" id="svol" min="0" max="150" value="90" aria-label="サンプル全体の音量"><output id="svolo">90</output></label><button class="btn jp" id="hecho" style="flex:none;min-height:40px" aria-label="Reggae Hornパッドにテンポに合ったエコーを付ける">ホーンエコー</button></div>
     <div class="xy pxy"><div class="xyd"></div><span class="xl">こもらせる</span><span class="xr">シャリシャリ</span><span class="xv">FILTER OFF</span></div>
     <div class="cuts rolls"><span class="lab">ROLL</span><button data-roll="4">1/4</button><button data-roll="8">1/8</button><button data-roll="16">1/16</button><button data-roll="32">1/32</button><button class="bldT" aria-label="ロール中にフィルターが開いていくビルドアップ">BUILD</button></div>
     <div class="hold"><button data-h="thr">ECHO OUT</button><button data-h="wash">WASH</button><button data-h="stop">TAPE STOP</button><button data-h="pull">PULL UP</button></div>
@@ -914,10 +914,10 @@ const PADS=[['AIR HORN','var(--pink)',()=>airhorn()],['SCRATCH','var(--pink)',()
  ['IMPACT','var(--vio)',()=>room(mix([sub808({f:45,dec:.9,glide:12,gt:.08,len:2,drive:2.5}),1],[svf(noise(1,.25),900,.7,'l'),.5]),.4)],
  ['LASER','var(--cyan)',()=>osc(3200,160,.05,.25,.5,3)],['SIREN','var(--cyan)',()=>{const a=N(1.6);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(700+300*S_(TAU*3*t))/SR;a[i]=((ph%1)<.5?1:-1)*.4*Math.min(1,t/.05)*(t>1.4?(1.6-t)/.2:1)}return svf(a,2500,.8,'l')}],
  ['CLAP','var(--amb)',()=>room(clap({f:1300,tail:.15}),.3)],['STAB','var(--amb)',()=>room(stab({chord:[261.6,329.6,392,493.9],stabCut:3000,stabDec:.3}),.25)],
- ['REGGAE','var(--go)',()=>reggaeHorn()],['DUB SIREN','var(--amb)',()=>dubSiren()],['GUN SHOT','var(--red)',()=>gunShot()],['BOMB','var(--go)',()=>bomb()]];
+ ['Reggae Horn','var(--go)',()=>reggaeHorn()],['DUB SIREN','var(--amb)',()=>dubSiren()],['GUN SHOT','var(--red)',()=>gunShot()],['BOMB','var(--go)',()=>bomb()]];
 let padBufs=[],padCustom={},sheetI=-1;
 let hornBuf=null,hornLoading=false;
-// REGGAEパッドの音: レゲエホーン1発（フリー素材）。ページに埋め込み済みならそれを、なければ同じフォルダの reggae-horn.mp3 を読む
+// Reggae Hornパッドの音: レゲエホーン1発（フリー素材）。ページに埋め込み済みならそれを、なければ同じフォルダの reggae-horn.mp3 を読む
 function loadHorn(){if(hornBuf||hornLoading||!ac)return;hornLoading=true;
   const src=window.HORN_B64?Promise.resolve(Uint8Array.from(atob(window.HORN_B64),c=>c.charCodeAt(0)).buffer):fetch('reggae-horn.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
   src.then(b=>ac.decodeAudioData(b)).then(x=>{hornBuf=x;buildPads()}).catch(()=>{hornLoading=false})}
@@ -1042,7 +1042,7 @@ document.querySelectorAll('[data-roll]').forEach(b=>{const div=+b.dataset.roll,a
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}rollStart(div);if(roll)all().forEach(x=>x.classList.add('on'));buzz()});
   const up=()=>{rollStop(div);all().forEach(x=>x.classList.remove('on'))};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('contextmenu',e=>e.preventDefault())});
 document.querySelectorAll('.bldT').forEach(b=>b.onclick=()=>{S.build=!S.build;save();ui();toast(S.build?'BUILD ON：ロール中に曲がシャ〜ッと明るくなっていくよ':'BUILD OFF：ロールだけ鳴るよ')});
-$('#hecho').onclick=()=>{S.hecho=!S.hecho;save();ui();toast(S.hecho?'REGGAEパッドにエコーが付くよ（曲のテンポに合わせて「ドゥン・ドゥン…」）':'ホーンエコー OFF')};
+$('#hecho').onclick=()=>{S.hecho=!S.hecho;save();ui();toast(S.hecho?'Reggae Hornパッドにエコーが付くよ（曲のテンポに合わせて「ドゥン・ドゥン…」）':'ホーンエコー OFF')};
 $('#ura').onclick=()=>{if(!song){toast('先に曲を読み込んでね');return}ctx();ura=!ura;if(ura&&playing){lock=true;schedN=null}ui();if(ura)toast('拍の裏（ンチャ、ンチャのチャ）にハイハットが入るよ')};
 $('#svol').addEventListener('input',e=>{S.svol=+e.target.value;$('#svolo').textContent=S.svol;if(ac)padBus.gain.setTargetAtTime(S.svol/100,ac.currentTime,.03);save()});
 $('#pvol').addEventListener('input',e=>{if(sheetI<0)return;const v=+e.target.value;S.pv[sheetI]=v;$('#pvolo').textContent=v;save()});
