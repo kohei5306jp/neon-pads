@@ -913,19 +913,20 @@ $('#curve').onclick=e=>{const b=e.target.closest('[data-cv]');if(!b)return;S.cur
 $('#ham').onclick=()=>{S.ham=!S.ham;save();applyFader();ui()};
 
 /* ---------- sample pads ---------- */
-const PADS=[['AIR HORN','var(--pink)',()=>airhorn()],['SCRATCH','var(--pink)',()=>scratch()],['RISER','var(--vio)',()=>{const a=N(3.2);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(200+1800*Math.pow(t/3.2,2))/SR;a[i]=(rnd()*.6+((ph%1)*2-1)*.3)*Math.min(1,t/2.8)*(t>3.1?(3.2-t)/.1:1)}return svf(a,3000,.6,'b')}],
- ['IMPACT','var(--vio)',()=>room(mix([sub808({f:45,dec:.9,glide:12,gt:.08,len:2,drive:2.5}),1],[svf(noise(1,.25),900,.7,'l'),.5]),.4)],
- ['LASER','var(--cyan)',()=>osc(3200,160,.05,.25,.5,3)],['SIREN','var(--cyan)',()=>{const a=N(1.6);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(700+300*S_(TAU*3*t))/SR;a[i]=((ph%1)<.5?1:-1)*.4*Math.min(1,t/.05)*(t>1.4?(1.6-t)/.2:1)}return svf(a,2500,.8,'l')}],
- ['CLAP','var(--amb)',()=>room(clap({f:1300,tail:.15}),.3)],['STAB','var(--amb)',()=>room(stab({chord:[261.6,329.6,392,493.9],stabCut:3000,stabDec:.3}),.25)],
- ['Reggae Horn','var(--go)',()=>reggaeHorn()],['DUB SIREN','var(--amb)',()=>dubSiren()],['GUN SHOT','var(--red)',()=>gunShot()],['BOMB','var(--go)',()=>bomb()]];
+const PADS=[['HIPHOP 1','var(--pink)',()=>airhorn()],['HIPHOP 2','var(--pink)',()=>scratch()],['HIPHOP 3','var(--vio)',()=>{const a=N(3.2);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(200+1800*Math.pow(t/3.2,2))/SR;a[i]=(rnd()*.6+((ph%1)*2-1)*.3)*Math.min(1,t/2.8)*(t>3.1?(3.2-t)/.1:1)}return svf(a,3000,.6,'b')}],
+ ['HIPHOP 4','var(--vio)',()=>room(mix([sub808({f:45,dec:.9,glide:12,gt:.08,len:2,drive:2.5}),1],[svf(noise(1,.25),900,.7,'l'),.5]),.4)],
+ ['HIPHOP 5','var(--cyan)',()=>osc(3200,160,.05,.25,.5,3)],['HIPHOP 6','var(--cyan)',()=>{const a=N(1.6);let ph=0;for(let i=0;i<a.length;i++){const t=i/SR;ph+=(700+300*S_(TAU*3*t))/SR;a[i]=((ph%1)<.5?1:-1)*.4*Math.min(1,t/.05)*(t>1.4?(1.6-t)/.2:1)}return svf(a,2500,.8,'l')}],
+ ['HIPHOP 7','var(--amb)',()=>room(clap({f:1300,tail:.15}),.3)],['HIPHOP 8','var(--amb)',()=>room(stab({chord:[261.6,329.6,392,493.9],stabCut:3000,stabDec:.3}),.25)],
+ ['Reggae Horn','var(--go)',()=>reggaeHorn()],['HIPHOP 9','var(--amb)',()=>dubSiren()],['HIPHOP 10','var(--red)',()=>gunShot()],['HIPHOP 11','var(--go)',()=>bomb()]];
 let padBufs=[],padCustom={},sheetI=-1;
 function padName(i){if(S.pn&&S.pn[i])return S.pn[i];const c=padCustom[i];if(c&&i===8&&/レゲエ|reggae|horn|ホーン/i.test(c.name||''))return 'Reggae Horn';return c?c.name:PADS[i][0]}
-let hornBuf=null,hornLoading=false;
-// Reggae Hornパッドの音: レゲエホーン1発（フリー素材）。ページに埋め込み済みならそれを、なければ同じフォルダの reggae-horn.mp3 を読む
-function loadHorn(){if(hornBuf||hornLoading||!ac)return;hornLoading=true;
-  const src=window.HORN_B64?Promise.resolve(Uint8Array.from(atob(window.HORN_B64),c=>c.charCodeAt(0)).buffer):fetch('reggae-horn.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
-  src.then(b=>ac.decodeAudioData(b)).then(x=>{hornBuf=x;buildPads()}).catch(()=>{hornLoading=false})}
-function buildPads(){seed=3;loadHorn();padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):i===8&&hornBuf?hornBuf:mkBuf(norm(p[2]())))}
+const SMP={0:'hh/hh01.mp3',1:'hh/hh02.mp3',2:'hh/hh03.mp3',3:'hh/hh04.mp3',4:'hh/hh05.mp3',5:'hh/hh06.mp3',6:'hh/hh07.mp3',7:'hh/hh08.mp3',8:'reggae-horn.mp3',9:'hh/hh09.mp3',10:'hh/hh10.mp3',11:'hh/hh11.mp3'};
+let smpBuf={},smpLoading=false;
+// パッドの音: フリー素材のワンショット。ページに埋め込み済み(PAD_B64)ならそれを、なければ同じフォルダのmp3を読む。読めなければ合成音のまま
+function loadSmp(){if(smpLoading||!ac)return;smpLoading=true;const E=window.PAD_B64||{};
+  Promise.all(Object.entries(SMP).map(([i,f])=>(E[i]?Promise.resolve(Uint8Array.from(atob(E[i]),c=>c.charCodeAt(0)).buffer):fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}))
+    .then(b=>ac.decodeAudioData(b)).then(x=>{smpBuf[i]=x}).catch(()=>{}))).then(()=>buildPads())}
+function buildPads(){seed=3;loadSmp();padBufs=PADS.map((p,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):smpBuf[i]||mkBuf(norm(p[2]())))}
 function renderPads(){$('#pads').innerHTML=PADS.map((p,i)=>`<button class="pad" data-p="${i}" style="--c:${p[1]}"><i></i>${padCustom[i]?'<em></em>':''}<span></span></button>`).join('');
   document.querySelectorAll('.pad').forEach((b,i)=>b.querySelector('span').textContent=padName(i))}
 const pvol=i=>S.pv[i]!=null?S.pv[i]:100;
