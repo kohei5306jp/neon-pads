@@ -392,6 +392,10 @@ function clap(o){const a=N(.6);for(let i=0;i<a.length;i++){const t=i/SR;let e=0;
 function metal(s,dec,len){const fr=[205.3,304.4,369.6,522.7,540,800].map(f=>f*s),a=N(len),ph=fr.map((_,k)=>k*.17);
   for(let i=0;i<a.length;i++){let v=0;for(let k=0;k<6;k++){ph[k]+=fr[k]/SR;v+=ph[k]%1<.5?1:-1}a[i]=v/6*E(-i/SR/dec)}return a}
 function hat(o,dec,len){return mix([svf(svf(metal(o.s,dec,len),7000,1,'h'),7000,1,'h'),1-o.nz*.5],[svf(noise(len,dec),6500,1,'h'),o.nz])}
+function tom(f,dec){return mix([osc(f*1.6,f,.03,dec,dec*3),1],[svf(noise(.06,.012),2500,.7,'b'),.25])}
+function rim(){return mix([osc(1900,1700,.003,.018,.12),1],[svf(noise(.06,.008),3200,.8,'b'),.7])}
+function cym(s,dec){return hat({s,nz:.55},dec,dec*3.2)}
+function bdrum(f,dec){return mix([kick({f0:f*1.45,f1:f,pd:.04,dec,click:.15,drive:1.4,len:dec*3}),1],[svf(noise(.08,.02),900,.6,'l'),.35])}
 function bell(o){const a=N(.6),f=[540*o.s,800*o.s],p=[0,0];for(let i=0;i<a.length;i++){const t=i/SR;p[0]+=f[0]/SR;p[1]+=f[1]/SR;
   a[i]=((p[0]%1<.5?1:-1)+(p[1]%1<.5?1:-1))*.5*(.6*E(-t/.02)+.4*E(-t/.25))}return svf(a,2400,.8,'b')}
 function stab(o){const a=N(.9),ph=o.chord.map(()=>0);for(let i=0;i<a.length;i++){let v=0;o.chord.forEach((f,k)=>{ph[k]+=f*(k%2?1.003:.997)/SR;v+=2*(ph[k]%1)-1});
@@ -722,7 +726,19 @@ const GEN=[
  {n:'DRILL',v:{k:()=>kick({f0:150,f1:50,pd:.03,dec:.3,click:.4,drive:3,len:.5}),s:()=>room(snare({tf:260,td:.04,nf:4200,nd:.12,tone:.3,nz:1}),.2),h:()=>hat({s:1.6,nz:.2},.025,.15)},
   p:{k:'X.........X.....',s:'........X.....X.',h:'X..X..X.X..X..X.'}},
  {n:'LO-FI',v:{k:()=>lofi(kick({f0:95,f1:46,pd:.05,dec:.35,click:.2,drive:1.3,len:.6}),{ds:3,q:28,lp:3800}),s:()=>lofi(room(snare({tf:180,td:.07,nf:1800,nd:.18,tone:.5,nz:.8}),.2),{ds:3,q:28,lp:3800}),h:()=>lofi(hat({s:1.1,nz:.6},.05,.3),{ds:3,q:28,lp:3800})},
-  p:{k:'X.......x.X.....',s:'....X.......X...',h:'x.x.x.x.x.x.x.x.'}}];
+  p:{k:'X.......x.X.....',s:'....X.......X...',h:'x.x.x.x.x.x.x.x.'}},
+ {n:'BAND',v:{k:()=>room(kick({f0:120,f1:55,pd:.03,dec:.3,click:.5,drive:1.8,len:.6}),.12),s:()=>room(snare({tf:200,td:.08,nf:2600,nd:.22,tone:.55,nz:1}),.35),h:()=>hat({s:1.2,nz:.5},.06,.3),c:()=>cym(1.05,.9),t:()=>room(tom(105,.22),.2)},
+  p:{k:'X......xX.X.....',s:'....X.......X...',h:'X.x.X.x.X.x.X.x.',c:'g...............',t:'..............xx'}},
+ {n:'NEW JACK SWING',sw:.32,lv:.62,v:{k:()=>kick({f0:190,f1:54,pd:.025,dec:.3,click:.7,drive:3,len:.55}),s:()=>room(mix([clap({f:1400,tail:.14}),1],[snare({tf:240,td:.05,nf:4200,nd:.14,tone:.35,nz:1}),.8]),.25),h:()=>hat({s:1.45,nz:.3},.035,.18),r:()=>rim()},
+  p:{k:'X..X..X...X..X..',s:'....X.......X...',h:'XxXxXxXxXxXxXxXx',r:'.......g.....g..'}},
+ {n:'FUNK',v:{k:()=>room(kick({f0:115,f1:52,pd:.03,dec:.26,click:.5,drive:1.8,len:.55}),.08),s:()=>room(snare({tf:220,td:.06,nf:3200,nd:.16,tone:.45,nz:1}),.25),h:()=>hat({s:1.3,nz:.45},.04,.2)},
+  p:{k:'X.x.......X..x..',s:'....X..g.g..X..g',h:'XxxxXxxxXxxxXxxx'}},
+ {n:'REGGAE ONE DROP',sw:.12,v:{k:()=>room(kick({f0:95,f1:48,pd:.04,dec:.4,click:.2,drive:1.4,len:.7}),.1),r:()=>room(rim(),.3),h:()=>hat({s:1.2,nz:.4},.04,.2)},
+  p:{k:'........X.......',r:'........X.......',h:'x.X.x.X.x.X.x.X.'}},
+ {n:'BRASS BAND',sw:.22,v:{k:()=>room(bdrum(58,.32),.18),c:()=>room(cym(.95,.22),.15),s:()=>room(snare({tf:250,td:.04,nf:3800,nd:.13,tone:.35,nz:1}),.3)},
+  p:{k:'X.....x.X.....X.',c:'x.....g.x.....g.',s:'x.gxX.gxx.gxX.gx'}},
+ {n:'MARCHING',v:{b:()=>room(bdrum(52,.3),.3),B:()=>room(bdrum(78,.22),.3),s:()=>room(snare({tf:340,td:.03,nf:5200,nd:.09,tone:.4,nz:1}),.4),t:()=>room(tom(190,.15),.3),c:()=>room(cym(1,.6),.35)},
+  p:{b:'X.......X.......',B:'....X.......X..x',s:'X.xxX.x.X.xxXxX.',t:'..x...x...x.x.x.',c:'X...............'}}];
 let beatBufs={};
 function mkBuf(d,sr=SR){const b=ac.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);return b}
 function buildBeat(){const G2=GEN[S.genre];if(beatBufs.i===S.genre)return;seed=11;beatBufs={i:S.genre};for(const[k,f]of Object.entries(G2.v))beatBufs[k]=mkBuf(norm(f()))}
@@ -731,7 +747,7 @@ function hitUra(t){if(!uraBuf){const sd=seed;seed=31;uraBuf=mkBuf(norm(hat({s:1.
 function mkClick(f){const sr=ac.sampleRate,n=Math.floor(sr*.035),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++){const t=i/sr;d[i]=Math.sin(TAU*f*t)*Math.exp(-t/.008)*Math.min(1,t/.0005)*.9}return b}
 function hitClick(acc,t){if(!clkBufs){clkBufs=[mkClick(1600),mkClick(2600)];clkOut=ac.createGain();clkOut.gain.value=.7;clkOut.connect(ac.destination)}
   const s=ac.createBufferSource();s.buffer=clkBufs[acc?1:0];s.connect(clkOut);s.start(t)}
-function hitBeat(k,t,v){const b=beatBufs[k];if(!b)return;const s=ac.createBufferSource(),gg=g(.12+.88*v*v);s.buffer=b;s.connect(gg);gg.connect(beatBus);s.start(t)}
+function hitBeat(k,t,v){const b=beatBufs[k];if(!b)return;const s=ac.createBufferSource(),gg=g((.12+.88*v*v)*(GEN[S.genre].lv||1));s.buffer=b;s.connect(gg);gg.connect(beatBus);s.start(t)}
 /* grid: locked to the song's tracked beats while it plays normally; free-running (same tempo) while you scratch or stop */
 let schedN=null,cutJob=null,cutK=null,freeT0=null,freeBD=60/96,lastLocked=false,lastU=0;
 let pllP=0,pllT=null;
@@ -750,7 +766,7 @@ function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.n
   while(true){const t=toReal(G,schedN/4);if(t>now+AH)break;if(G.L&&loopAB&&timeOfBeat(schedN/4)>=loopAB[1]-.002)break;
     if(t>=now-.012&&ura&&(G.L||beatOn)&&((schedN%4)+4)%4===2)hitUra(Math.max(now,t));
     if(t>=now-.012&&S.clk&&G.L&&schedN%4===0){const st=((schedN-4*b0)%16+16)%16;hitClick(st===0,Math.max(now,t))}
-    if(t>=now-.012&&beatOn){const st=((schedN-4*b0)%16+16)%16;for(const[k,pat]of Object.entries(G2.p)){const v=V[pat[st]];if(v)hitBeat(k,Math.max(now,t),v)}}schedN++}
+    if(t>=now-.012&&beatOn){const st=((schedN-4*b0)%16+16)%16,tb=G2.sw&&(schedN&1)?toReal(G,(schedN+G2.sw)/4):t;for(const[k,pat]of Object.entries(G2.p)){const v=V[pat[st]];if(v)hitBeat(k,Math.max(now,tb),v)}}schedN++}
   if(cutJob){const half=2/cutJob.div,ck=Math.ceil(G.u/half-1e-6);if(cutK==null||cutK<ck-1||cutK>ck+64)cutK=ck;
     while(true){const t=toReal(G,cutK*half);if(t>now+AH)break;cutG.gain.setTargetAtTime(cutK%2===0?1:0,Math.max(now,t),.0012);cutK++}}
   const bt=((Math.floor(G.u)-b0)%4+4)%4;document.querySelectorAll('#dots i').forEach((x,j)=>{x.classList.toggle('on',j===bt);x.classList.toggle('one',j===0)})}
