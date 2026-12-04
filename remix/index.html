@@ -68,6 +68,7 @@ font:15px/1.5 var(--fb);overflow-x:clip;-webkit-user-select:none;user-select:non
 .cuts{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:6px;align-items:center}
 .cuts button{height:54px;border-radius:12px;border:1.5px solid var(--pink);background:color-mix(in srgb,var(--pink) 15%,var(--well));color:color-mix(in srgb,var(--pink) 55%,var(--ink));font:900 13px var(--fn);touch-action:none;cursor:pointer}
 .cuts button.on{background:var(--pink);color:var(--on);box-shadow:0 0 18px var(--pink)}
+.cuts.rolls{grid-template-columns:auto repeat(4,minmax(0,1fr));margin:2px 0 8px}.rolls button{border-color:var(--amb);background:color-mix(in srgb,var(--amb) 14%,var(--well));color:color-mix(in srgb,var(--amb) 60%,var(--ink))}.rolls button.on{background:var(--amb);color:var(--on);box-shadow:0 0 18px var(--amb)}
 #ham.on{border-color:var(--amb);color:var(--amb)}
 .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .big b{font:900 40px/1 var(--fn);color:var(--ink);text-shadow:0 0 14px var(--pink)}
@@ -312,6 +313,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
     <div class="row"><span class="lab">VOCAL</span><div class="seg" id="voc"><button data-v="0">そのまま</button><button data-v="1">ボーカルを消す</button><button data-v="2">ボーカルだけ</button></div></div>
     <p class="note">「ボーカルを消す／だけ」は、真ん中から聞こえる音を引き算・強調する仕組みなので、曲によっては効きが弱くなります。</p>
     <div class="row"><span class="lab">ADD</span><button class="btn" id="beatOn" style="flex:1">BEAT OFF</button><button class="btn jp" id="ura" style="flex:1" aria-label="裏打ちのハイハットを足す">裏打ち</button></div>
+    <div class="cuts rolls"><span class="lab">ROLL</span><button data-roll="4">1/4</button><button data-roll="8">1/8</button><button data-roll="16">1/16</button><button data-roll="32">1/32</button></div>
     <div class="row"><label class="f" style="flex:1;grid-template-columns:2.6em 1fr 2.6em">VOL<input type="range" id="bvol" min="0" max="120" value="80"><output id="bvolo">80</output></label></div>
     <div class="chips genres" id="genres"></div>
     <div class="row"><span class="lab">GRID</span><div class="bpm"><button class="btn" data-hx="0.5" aria-label="BPMを半分に">÷2</button><b id="gbpm">—</b><button class="btn" data-hx="2" aria-label="BPMを倍に">×2</button></div>
@@ -324,6 +326,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
     <div class="pads" id="pads"></div>
     <div class="row"><label class="f" style="flex:1;grid-template-columns:3.4em 1fr 2.6em"><span class="jp" style="white-space:nowrap">音量</span><input type="range" id="svol" min="0" max="150" value="90" aria-label="サンプル全体の音量"><output id="svolo">90</output></label></div>
     <div class="xy pxy"><div class="xyd"></div><span class="xl">こもらせる</span><span class="xr">シャリシャリ</span><span class="xv">FILTER OFF</span></div>
+    <div class="cuts rolls"><span class="lab">ROLL</span><button data-roll="4">1/4</button><button data-roll="8">1/8</button><button data-roll="16">1/16</button><button data-roll="32">1/32</button></div>
     <div class="hold"><button data-h="thr">ECHO OUT</button><button data-h="wash">WASH</button><button data-h="stop">TAPE STOP</button><button data-h="pull">PULL UP</button></div>
     <p class="note">パッドは長押しで音の差し替え（ファイル・マイク・曲から切り取り）と、その音だけの音量調整。下のフィルターは指でなぞっている間だけかかります。</p>
   </section>
@@ -336,7 +339,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
     <label class="f">ECHO<input type="range" id="fdly" min="0" max="100" value="0"><output id="fdlyo">0</output></label>
     <label class="f">LO-FI<input type="range" id="fcr" min="0" max="100" value="0"><output id="fcro">0</output></label>
     <div class="hold"><button id="tstop">TAPE STOP</button><button data-h="pull">PULL UP</button><button id="thr" data-h="thr">ECHO OUT</button><button id="wash" data-h="wash">WASH</button></div>
-    <p class="note">PULL UPはレゲエの「プルアップ！」。曲をギュルルッと巻き戻して、次の小節の頭でCUE 1（なければ曲の頭）からもう一回。BEATは止まらずに鳴り続けます。TAPE STOP・ECHO OUT・WASHは押している間だけかかります。TAPE STOPは離すと、止まっていた間も曲が進んでいたことにして、ビートの位置そのままで元の曲に戻ります。</p>
+    <p class="note">ROLLは押している間だけ、スネアを拍に合わせて連打（だんだん強く）。PULL UPはレゲエの「プルアップ！」。曲をギュルルッと巻き戻して、次の小節の頭でCUE 1（なければ曲の頭）からもう一回。BEATは止まらずに鳴り続けます。TAPE STOP・ECHO OUT・WASHは押している間だけかかります。TAPE STOPは離すと、止まっていた間も曲が進んでいたことにして、ビートの位置そのままで元の曲に戻ります。</p>
   </section>
 
   <section class="card" data-pg="remix" aria-label="そのほか">
@@ -523,7 +526,7 @@ function fxApply(){if(!ac)return;const fx={...S.fx,x:fxX,y:fxY,dly:thr?Math.max(
 const DECK_CORE=`class DeckCore{
 constructor(sr){this.sr=sr;this.L=null;this.R=null;this.n=0;this.bsr=sr;this.pos=1;this.vel=0;this.motor=false;this.base=1;
  this.up=1-Math.exp(-1/(.06*sr));this.down=1-Math.exp(-1/(.22*sr));this.hand=false;this.ht=1;this.hv=0;this.hat=0;
- this.loop=null;this.wrap=false;this.ended=false;this.w=2*Math.PI*42/sr;this.fup=.06;this.sv=null;this.sup=0;this.go=null;this.yl=0;this.yr=0;this.seq=0}
+ this.loop=null;this.wrap=false;this.ended=false;this.w=2*Math.PI*42/sr;this.fup=.06;this.sv=null;this.sup=0;this.go=null;this.xf=0;this.hl=0;this.hr=0;this.yl=0;this.yr=0;this.seq=0}
 msg(m){const sr=this.sr;switch(m.t){
  case'buf':this.L=m.L;this.R=m.R||m.L;this.n=this.L.length;this.bsr=m.bsr;this.pos=m.pos!=null?m.pos:1;this.vel=0;this.ended=false;this.seq=m.seq||this.seq;break;
  case'pos':this.pos=m.p;this.seq=m.seq||this.seq;this.ended=false;if(this.hand){this.ht=m.p;this.hv=0}break;
@@ -540,7 +543,7 @@ render(oL,oR,M,now){if(!this.L){oL.fill(0);oR.fill(0);return}
  let p=this.pos,v=this.vel,yl=this.yl,yr=this.yr,want=this.sv!=null?this.sv*ratio:this.motor?this.base*ratio:0,k=this.sv!=null?this.sup:this.motor?this.up:this.down;
  const sp=Math.abs(v)/ratio,a=sp>1.05?1-Math.exp(-2.8/sp):1;
  for(let i=0;i<M;i++){
-  if(this.go&&now+i*dt>=this.go.at){p=this.go.p;this.go=null;this.sv=null;this.motor=true;this.ended=false;want=this.base*ratio;k=this.up;v=want}
+  if(this.go&&now+i*dt>=this.go.at){this.xf=64;this.hl=yl;this.hr=yr;p=this.go.p;this.go=null;this.sv=null;this.motor=true;this.ended=false;want=this.base*ratio;k=this.up;v=want}
   if(this.hand){let ext=now+i*dt-this.hat;if(ext<0)ext=0;else if(ext>.035)ext=.035;const tg=this.ht+this.hv*ext;v+=w2*(tg-p)-2*w*v;if(v>mx)v=mx;else if(v<-mx)v=-mx}
   else{v+=(want-v)*k;if(!this.motor&&v<1e-5&&v>-1e-5)v=0}
   p+=v;
@@ -551,7 +554,7 @@ render(oL,oR,M,now){if(!this.L){oL.fill(0);oR.fill(0);return}
   let y0=L[j-1],y1=L[j],y2=L[j+1],y3=L[j+2],xl=((((.5*(y3-y0)+1.5*(y1-y2))*f)+(y0-2.5*y1+2*y2-.5*y3))*f+.5*(y2-y0))*f+y1;
   y0=R[j-1];y1=R[j];y2=R[j+1];y3=R[j+2];let xr=((((.5*(y3-y0)+1.5*(y1-y2))*f)+(y0-2.5*y1+2*y2-.5*y3))*f+.5*(y2-y0))*f+y1;
   if(a<1){yl+=(xl-yl)*a;yr+=(xr-yr)*a}else{yl=xl;yr=xr}
-  oL[i]=yl;oR[i]=yr}
+  if(this.xf>0){const r=this.xf/64;oL[i]=yl*(1-r)+this.hl*r;oR[i]=yr*(1-r)+this.hr*r;this.xf--}else{oL[i]=yl;oR[i]=yr}}
  this.pos=p;this.vel=v;this.yl=yl;this.yr=yr}}`;
 const WORKLET_SRC=DECK_CORE+`
 registerProcessor('deck',class extends AudioWorkletProcessor{constructor(){super();this.c=new DeckCore(sampleRate);this.k=0;this.port.onmessage=e=>this.c.msg(e.data)}
@@ -627,11 +630,11 @@ function pullCancel(){if(!pull)return;pull.timers.forEach(clearTimeout);pull=nul
 let tsHold=null;
 function tapeStop(){if(!playing||!dS||tsHold||pull)return;tsHold={t:ac.currentTime,p:posNow()};dS.send({t:'motor',on:false,tau:.5});dS.motor=false;lock=true}
 function tapeRelease(){if(!tsHold||!dS)return;const h=tsHold;tsHold=null;if(!playing)return;
-  // +spin-up lag (12ms) +1 audio block so the song lands exactly on the beat it would have been on
-  let tgt=h.p+(ac.currentTime-h.t+.012+128/ac.sampleRate)*S.rate;
+  // 25ms 先の時刻 T に、その時点で曲があるはずの位置から全速で即スタート（立ち上がりゼロ）
+  const T=ac.currentTime+.025;let tgt=h.p+(T-h.t)*S.rate;
   if(loopAB){const[a,b]=loopAB;if(tgt>=b)tgt=a+((tgt-a)%(b-a))}
   if(tgt>=dur()-.05){dS.send({t:'motor',on:false,tau:.05});playing=false;seek(0);ui();return}
-  dS.send({t:'pos',p:Math.max(1,tgt/sf()*dS.bsr)});dS.send({t:'motor',on:true,up:.012});dS.motor=true;lock=true;schedN=null;cutK=null}
+  dS.send({t:'go',at:T,p:Math.max(1,tgt/sf()*dS.bsr)});dS.motor=true;lock=true;schedN=null;cutK=null}
 
 /* ---------- beat tracking: follows the song's real beats (works for live-played tempo too) ---------- */
 function analyze(buf,hint){const sr=buf.sampleRate,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,ds=Math.max(1,Math.round(sr/11025)),fs=sr/ds,hop=128,fps=fs/hop,N=Math.floor(L.length/ds/hop);
@@ -742,7 +745,11 @@ const GEN=[
 let beatBufs={};
 function mkBuf(d,sr=SR){const b=ac.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);return b}
 function buildBeat(){const G2=GEN[S.genre];if(beatBufs.i===S.genre)return;seed=11;beatBufs={i:S.genre};for(const[k,f]of Object.entries(G2.v))beatBufs[k]=mkBuf(norm(f()))}
-let clkBufs=null,clkOut=null,ura=false,uraBuf=null;
+let clkBufs=null,clkOut=null,ura=false,uraBuf=null,roll=null;
+// ドラムロール: 押している間、今のプリセットのスネアを 1/4〜1/32 で連打。だんだん強くなる（約1小節で最大）
+function rollKey(){const v=GEN[S.genre].v;return v.s?'s':v.r?'r':Object.keys(v)[0]}
+function rollStart(div){if(!song){toast('先に曲を読み込んでね');return}ctx();buildBeat();const G=gridNow(),st=4/div;roll={div,st,k:Math.ceil(G.u/st-1e-6),n:0}}
+function rollStop(div){if(roll&&roll.div===div)roll=null}
 function hitUra(t){if(!uraBuf){const sd=seed;seed=31;uraBuf=mkBuf(norm(hat({s:1.3,nz:.45},.16,.45),.8));seed=sd}const s=ac.createBufferSource(),gg=g(.75);s.buffer=uraBuf;s.connect(gg);gg.connect(beatBus);s.start(t)}
 function mkClick(f){const sr=ac.sampleRate,n=Math.floor(sr*.035),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++){const t=i/sr;d[i]=Math.sin(TAU*f*t)*Math.exp(-t/.008)*Math.min(1,t/.0005)*.9}return b}
 function hitClick(acc,t){if(!clkBufs){clkBufs=[mkClick(1600),mkClick(2600)];clkOut=ac.createGain();clkOut.gain.value=.7;clkOut.connect(ac.destination)}
@@ -767,6 +774,8 @@ function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.n
     if(t>=now-.012&&ura&&(G.L||beatOn)&&((schedN%4)+4)%4===2)hitUra(Math.max(now,t));
     if(t>=now-.012&&S.clk&&G.L&&schedN%4===0){const st=((schedN-4*b0)%16+16)%16;hitClick(st===0,Math.max(now,t))}
     if(t>=now-.012&&beatOn){const st=((schedN-4*b0)%16+16)%16,tb=G2.sw&&(schedN&1)?toReal(G,(schedN+G2.sw)/4):t;for(const[k,pat]of Object.entries(G2.p)){const v=V[pat[st]];if(v)hitBeat(k,Math.max(now,tb),v)}}schedN++}
+  if(roll){const r=roll,ck=Math.ceil(G.u/r.st-1e-6);if(r.k<ck-1||r.k>ck+64)r.k=ck;
+    while(true){const t=toReal(G,r.k*r.st);if(t>now+AH)break;if(t>=now-.012){const v=Math.min(1,.38+.62*r.n*r.st/4);hitBeat(rollKey(),Math.max(now,t),v);r.n++}r.k++}}
   if(cutJob){const half=2/cutJob.div,ck=Math.ceil(G.u/half-1e-6);if(cutK==null||cutK<ck-1||cutK>ck+64)cutK=ck;
     while(true){const t=toReal(G,cutK*half);if(t>now+AH)break;cutG.gain.setTargetAtTime(cutK%2===0?1:0,Math.max(now,t),.0012);cutK++}}
   const bt=((Math.floor(G.u)-b0)%4+4)%4;document.querySelectorAll('#dots i').forEach((x,j)=>{x.classList.toggle('on',j===bt);x.classList.toggle('one',j===0)})}
@@ -1010,6 +1019,9 @@ $('#kills').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k
 function applyIso(){if(!ac)return;isoG.forEach((x,i)=>x.gain.setTargetAtTime(kill[i]?0:1,ac.currentTime,.012))}
 function applyVoc(){if(!ac)return;const t=ac.currentTime;vocN.gain.setTargetAtTime(S.voc===0?1:0,t,.03);vocK.gain.setTargetAtTime(S.voc===1?1:0,t,.03);vocF.gain.setTargetAtTime(S.voc===2?1.6:0,t,.03)}
 $('#voc').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;ctx();S.voc=+b.dataset.v;save();applyVoc();ui()};
+document.querySelectorAll('[data-roll]').forEach(b=>{const div=+b.dataset.roll,all=()=>document.querySelectorAll(`[data-roll="${div}"]`);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}rollStart(div);if(roll)all().forEach(x=>x.classList.add('on'));buzz()});
+  const up=()=>{rollStop(div);all().forEach(x=>x.classList.remove('on'))};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('contextmenu',e=>e.preventDefault())});
 $('#ura').onclick=()=>{if(!song){toast('先に曲を読み込んでね');return}ctx();ura=!ura;if(ura&&playing){lock=true;schedN=null}ui();if(ura)toast('拍の裏（ンチャ、ンチャのチャ）にハイハットが入るよ')};
 $('#svol').addEventListener('input',e=>{S.svol=+e.target.value;$('#svolo').textContent=S.svol;if(ac)padBus.gain.setTargetAtTime(S.svol/100,ac.currentTime,.03);save()});
 $('#pvol').addEventListener('input',e=>{if(sheetI<0)return;const v=+e.target.value;S.pv[sheetI]=v;$('#pvolo').textContent=v;save()});
