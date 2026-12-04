@@ -1,7 +1,7 @@
 {
-  "name": "NEON PADS",
-  "short_name": "NEON PADS",
-  "description": "iPhoneで遊べるネオンカラーのフィンガードラム／グルーヴボックス",
+  "name": "NEON STUDIO",
+  "short_name": "NEON STUDIO",
+  "description": "ドラムパッド（NEON PADS）とリミックス（リミックスくん）がひとつになったiPhone向け音楽アプリ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
