@@ -411,6 +411,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
 <div class="busy" id="busy" hidden><div><b id="busyT">処理中…</b><span id="busyS"></span></div></div>
 
 <script>
+window.addEventListener('error',e=>{try{const d=document.getElementById('bootErr')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'bootErr'}));d.style.cssText='position:fixed;left:10px;right:10px;bottom:90px;z-index:99;background:#2a0b18;border:2px solid #ff4d6d;color:#fff;border-radius:12px;padding:10px 12px;font:13px/1.4 system-ui';d.textContent='エラーが出ました（この画面をスクショしてClaudeに送ってね）：'+(e.message||e)}catch(_){}});
 {
 const $=s=>document.querySelector(s);
 const SR=44100,TAU=Math.PI*2,E=Math.exp,S_=Math.sin;
@@ -515,6 +516,7 @@ function g(v=1){const x=ac.createGain();x.gain.value=v;return x}
 function bq(t,f,q=.707){const x=ac.createBiquadFilter();x.type=t;x.frequency.value=f;x.Q.value=q;return x}
 let isoG=[],vocN,vocK,vocF;
 const EQF=[60,250,1000,4000,12000];let eqN=[];
+const isoGain=v=>v<.5?Math.pow(v/.5,1.6):1+(v-.5)*2;
 function ctx(){if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
   const C=window.AudioContext||window.webkitAudioContext;ac=new C({latencyHint:'interactive'});
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -1147,7 +1149,6 @@ function brow(host,o){const r=document.createElement('div');r.className='brow';r
   const bt=r.querySelector('.bt');o.after=()=>bt.classList.toggle('off',o.isOff());const b=bar(r.lastChild,o);bt.addEventListener('pointerdown',e=>{e.preventDefault();ctx();o.toggle();bt.classList.toggle('off',o.isOff());b.refresh();buzz()});
   r.refresh=()=>{bt.classList.toggle('off',o.isOff());b.refresh()};return r}
 // アイソレーター: 左いっぱいで完全に消える、真ん中が元の音、右で少し持ち上げ(+6dB)
-const isoGain=v=>v<.5?Math.pow(v/.5,1.6):1+(v-.5)*2;
 function applyIso(){if(!ac)return;isoG.forEach((x,i)=>x.gain.setTargetAtTime(kill[i]?0:isoGain(S.iso[i]),ac.currentTime,.008))}
 function applyEq(){if(!ac||!eqN.length)return;eqN.forEach((f,i)=>f.gain.setTargetAtTime(S.eq[i],ac.currentTime,.02))}
 function applyVoc(){if(!ac)return;const t=ac.currentTime;vocN.gain.setTargetAtTime(S.voc===0?1:0,t,.03);vocK.gain.setTargetAtTime(S.voc===1?1:0,t,.03);vocF.gain.setTargetAtTime(S.voc===2?1.6:0,t,.03)}
