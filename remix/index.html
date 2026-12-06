@@ -689,33 +689,62 @@ function tapeRelease(){if(!tsHold||!dS)return;const h=tsHold;tsHold=null;if(!pla
   dS.send({t:'go',at:T,p:Math.max(1,tgt/sf()*dS.bsr)});dS.motor=true;lock=true;schedN=null;cutK=null}
 
 /* ---------- beat tracking: follows the song's real beats (works for live-played tempo too) ---------- */
-function analyze(buf,hint){const sr=buf.sampleRate,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,ds=Math.max(1,Math.round(sr/11025)),fs=sr/ds,hop=128,fps=fs/hop,N=Math.floor(L.length/ds/hop);
-  if(N<300)return{beats:[0],b0:0,bpm:120};
-  const on=new Float32Array(N),low=new Float32Array(N);let l1=0,h1=0,pl=0,ph=0,pa=0;const al=1-Math.exp(-TAU*150/fs),ah=1-Math.exp(-TAU*2500/fs);
+function analyze(buf,hint){const sr=buf.sampleRate,L=buf.getChannelData(0),R=buf.numberOfChannels>1?buf.getChannelData(1):L,ds=Math.max(1,Math.round(sr/11025)),fs=sr/ds,hop=64,fps=fs/hop,N=Math.floor(L.length/ds/hop);
+  if(N<600)return{beats:[0],b0:0,bpm:120};
+  // 1) 細かい時間刻みで「音の立ち上がり」を3つの帯域で測る（低音=キック、高音=スネア/ハット、全体）
+  const on=new Float32Array(N),low=new Float32Array(N),hiO=new Float32Array(N);let l1=0,h1=0,pl=0,ph=0,pa=0;const al=1-Math.exp(-TAU*150/fs),ah=1-Math.exp(-TAU*2500/fs);
   for(let f=0;f<N;f++){let eL=0,eH=0,eA=0;for(let j=0;j<hop;j++){const i=(f*hop+j)*ds,x=(L[i]+R[i])*.5;l1+=al*(x-l1);h1+=ah*(x-h1);const hi=x-h1;eL+=l1*l1;eH+=hi*hi;eA+=x*x}
     const vL=Math.log(1+800*eL/hop),vH=Math.log(1+800*eH/hop),vA=Math.log(1+800*eA/hop);
-    low[f]=Math.max(0,vL-pl);on[f]=1.3*low[f]+.9*Math.max(0,vH-ph)+.5*Math.max(0,vA-pa);pl=vL;ph=vH;pa=vA}
+    low[f]=Math.max(0,vL-pl);hiO[f]=Math.max(0,vH-ph);on[f]=1.3*low[f]+.9*hiO[f]+.5*Math.max(0,vA-pa);pl=vL;ph=vH;pa=vA}
   const W=Math.round(fps*.4),cs=new Float64Array(N+1);for(let f=0;f<N;f++)cs[f+1]=cs[f]+on[f];
   const env=new Float32Array(N);let m2=0;for(let f=0;f<N;f++){const a=Math.max(0,f-W),b=Math.min(N,f+W+1),mu=(cs[b]-cs[a])/(b-a);env[f]=Math.max(0,on[f]-mu);m2+=env[f]*env[f]}
   const sd=Math.sqrt(m2/N)||1;for(let f=0;f<N;f++)env[f]/=sd;
-  const lagMin=Math.floor(60*fps/200),lagMax=Math.ceil(60*fps/55),ac2=new Float32Array(lagMax+2);
-  for(let lg=lagMin;lg<=lagMax+1;lg++){let s=0;for(let f=lg;f<N;f++)s+=env[f]*env[f-lg];ac2[lg]=s/(N-lg)}
-  const c0=hint||110,sg=hint?.1:.9;let best=lagMin,bv=-1;
-  for(let lg=lagMin;lg<=lagMax;lg++){const bpm=60*fps/lg,w=Math.exp(-.5*Math.pow(Math.log2(bpm/c0)/sg,2)),v=(ac2[lg]+.5*(2*lg<=lagMax+1?ac2[2*lg]:0))*w;if(v>bv){bv=v;best=lg}}
-  let tau=best;{const y0=ac2[best-1]||0,y1=ac2[best],y2=ac2[best+1]||0,dd=y0-2*y1+y2;if(dd<0)tau=best+.5*(y0-y2)/dd}
-  const alpha=420,lo=Math.round(tau*2),hi=Math.max(1,Math.round(tau/2)),pen=new Float32Array(lo+1);for(let d=hi;d<=lo;d++){const x=Math.log(d/tau);pen[d]=-alpha*x*x}
+  // 2) テンポ: 1拍だけでなく「2拍・4拍（1小節）でも繰り返すか」で採点 → シンコペーションにだまされない
+  const lagMin=Math.floor(60*fps/200),lagMax=Math.ceil(4*60*fps/60)+2,ac=new Float32Array(lagMax+2);
+  for(let lg=lagMin>>1;lg<=lagMax+1;lg++){let s=0;for(let f=lg;f<N;f++)s+=env[f]*env[f-lg];ac[lg]=s/(N-lg)}
+  const A=x=>{const i=Math.floor(x),u=x-i;if(i<1||i+1>lagMax)return 0;return Math.max(ac[i]*(1-u)+ac[i+1]*u,ac[i-1]*.5+ac[i]*.5*0,ac[i+1]*0)};
+  const pk=x=>Math.max(A(x-1),A(x),A(x+1));
+  const score=T=>pk(T)+.8*pk(2*T)+1.0*pk(4*T)+.35*pk(T/2);
+  const c0=hint||112,sg=hint?.12:.75;let best=0,bv=-1;
+  for(let bpm=hint?Math.max(50,hint*.85):70;bpm<=(hint?Math.min(220,hint*1.15):145);bpm+=.25){const T=60*fps/bpm;if(4*T>lagMax)continue;const w=Math.exp(-.5*Math.pow(Math.log2(bpm/c0)/sg,2)),v=score(T)*w;if(v>bv){bv=v;best=bpm}}
+  let tau=60*fps/best;{let bs=-1,bt=tau;for(let d=-1;d<=1;d+=.02){const T=tau+d,v=A(T)+A(2*T)+A(4*T);if(v>bs){bs=v;bt=T}}tau=bt}
+  // 3) 拍の位置: 動的計画法で、テンポを保ちつつ立ち上がりに乗る拍の列を探す
+  const alpha=420,lo=Math.round(tau*1.6),hi=Math.max(1,Math.round(tau*.65)),pen=new Float32Array(lo+1);for(let d=hi;d<=lo;d++){const x=Math.log(d/tau);pen[d]=-alpha*x*x}
   const sc=new Float32Array(N),bk=new Int32Array(N).fill(-1);
   for(let t=0;t<N;t++){let bs=-1e9,ar=-1;for(let d=hi;d<=lo;d++){const p=t-d;if(p<0)break;const s=sc[p]+pen[d];if(s>bs){bs=s;ar=p}}sc[t]=env[t]+(ar>=0?Math.max(0,bs):0);bk[t]=ar>=0&&bs>0?ar:-1}
   let t=N-1,bm=-1e9;for(let k=Math.max(0,N-Math.ceil(tau));k<N;k++)if(sc[k]>bm){bm=sc[k];t=k}
   const fr=[];while(t>=0){fr.push(t);t=bk[t]}fr.reverse();
-  const toS=f=>(f*hop+hop*.5)*ds/sr;let beats=fr.map(toS);
-  if(beats.length<4){const P=tau/fps;beats=[];for(let x=0;x<L.length/sr;x+=P)beats.push(x)}
-  const P0=beats[1]-beats[0];while(beats[0]-P0>-P0*.01&&beats[0]>0)beats.unshift(beats[0]-P0);
-  const P1=beats[beats.length-1]-beats[beats.length-2],end=L.length/sr;while(beats[beats.length-1]+P1<end+P1*4)beats.push(beats[beats.length-1]+P1);
-  const lowAt=x=>{const f=Math.round(x*sr/ds/hop);let m=0;for(let k=f-1;k<=f+1;k++)if(k>=0&&k<N)m=Math.max(m,low[k]);return m};
-  let b0=0,bb=-1;for(let k=0;k<4;k++){let s=0;for(let i=k;i<beats.length;i+=4)s+=lowAt(beats[i]);if(s>bb){bb=s;b0=k}}
-  const iv=[];for(let i=1;i<beats.length;i++)iv.push(beats[i]-beats[i-1]);iv.sort((a,b)=>a-b);const bpm=60/iv[iv.length>>1];
-  return{beats:beats.map(x=>Math.round(x*10000)/10000),b0,bpm:Math.round(bpm*10)/10}}
+  // ピークの山の頂点で細かく位置補正（1/2コマ単位）
+  const toS=f=>(f*hop+hop*.5)*ds/sr,refine=f=>{const y0=env[f-1]||0,y1=env[f],y2=env[f+1]||0,dd=y0-2*y1+y2;return dd<0?f+.5*(y0-y2)/dd:f};
+  let beats=fr.map(f=>toS(refine(f)));const end=L.length/sr;
+  // 4) 一定テンポの曲なら、まっすぐなグリッドに当てはめる（打ち込みの曲はほぼこれ）→ ズレがたまらない
+  let bpm=60*fps/tau,steady=false;
+  if(beats.length>16){const n=beats.length;let sx=0,sy=0,sxx=0,sxy=0;for(let i=0;i<n;i++){sx+=i;sy+=beats[i];sxx+=i*i;sxy+=i*beats[i]}
+    let P=(n*sxy-sx*sy)/(n*sxx-sx*sx),B=(sy-P*sx)/n;
+    for(let it=0;it<3;it++){const res=beats.map((b,i)=>b-(B+P*i)),keep=res.map(r=>Math.abs(r)<.035);let a=0,b2=0,c=0,d=0,m=0;for(let i=0;i<n;i++)if(keep[i]){a+=i;b2+=beats[i];c+=i*i;d+=i*beats[i];m++}
+      if(m>8){P=(m*d-a*b2)/(m*c-a*a);B=(b2-P*a)/m}}
+    const res=beats.map((b,i)=>Math.abs(b-(B+P*i))).sort((x,y)=>x-y),r80=res[Math.floor(res.length*.8)];
+    if(r80<.022){steady=true;bpm=60/P;const ib=Math.round(bpm);if(Math.abs(bpm-ib)<.08){bpm=ib;const P2=60/bpm;let s=0;for(let i=0;i<n;i++)s+=beats[i]-P2*i;B=s/n;P=P2}
+      beats=[];let k0=Math.ceil(-B/P);for(let k=k0;B+P*k<end+P*4;k++)beats.push(B+P*k)}}
+  if(!steady){if(beats.length<4){const P=tau/fps*hop*ds/sr*fps/fps;beats=[];for(let x=0;x<end;x+=60/bpm)beats.push(x)}
+    const P0=beats[1]-beats[0];while(beats[0]-P0>-P0*.01)beats.unshift(beats[0]-P0);
+    const P1=beats[beats.length-1]-beats[beats.length-2];while(beats[beats.length-1]+P1<end+P1*4)beats.push(beats[beats.length-1]+P1);
+    const iv=[];for(let i=1;i<beats.length;i++)iv.push(beats[i]-beats[i-1]);iv.sort((a,b)=>a-b);bpm=60/iv[iv.length>>1]}
+  // 5) 小節の頭: 1拍目にキック・2/4拍目にスネア・コードが変わる位置、をまとめて採点
+  const fAt=x=>Math.round(x*sr/ds/hop),near=(arr,x)=>{const f=fAt(x);let m=0;for(let k=f-2;k<=f+2;k++)if(k>=0&&k<N)m=Math.max(m,arr[k]);return m};
+  const nb=beats.length,lw=beats.map(b=>near(low,b)),hw=beats.map(b=>near(hiO,b));
+  const z=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length,v=Math.sqrt(a.reduce((s,x)=>s+(x-m)*(x-m),0)/a.length)||1;return a.map(x=>(x-m)/v)},LZ=z(lw),HZ=z(hw);
+  // 和音の変化: 拍ごとのクロマ（12音の強さ）を作って、前の拍との違いを見る
+  const NF=2048,chroma=[];const re=new Float32Array(NF),im=new Float32Array(NF);
+  const fft=(re,im)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+    for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const a=i+j,b=a+len/2,tr=re[b]*cr-im[b]*ci,ti=re[b]*ci+im[b]*cr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}};
+  const pcOf=new Int8Array(NF/2);for(let k=1;k<NF/2;k++){const f=k*fs/NF;pcOf[k]=f<80||f>2000?-1:((Math.round(12*Math.log2(f/440))%12)+12)%12}
+  for(let i=0;i<nb;i++){const c=new Float32Array(12),mid=beats[i]+(i+1<nb?(beats[i+1]-beats[i])*.5:.2),s0=Math.round(mid*fs)-NF/2;
+    if(s0<0||s0+NF>L.length/ds){chroma.push(c);continue}for(let j=0;j<NF;j++){const x=(L[(s0+j)*ds]+R[(s0+j)*ds])*.5,w=.5-.5*Math.cos(TAU*j/NF);re[j]=x*w;im[j]=0}fft(re,im);
+    for(let k=1;k<NF/2;k++)if(pcOf[k]>=0)c[pcOf[k]]+=Math.sqrt(re[k]*re[k]+im[k]*im[k]);let nn=0;for(const v of c)nn+=v*v;nn=Math.sqrt(nn)||1;for(let q=0;q<12;q++)c[q]/=nn;chroma.push(c)}
+  const hc=beats.map((_,i)=>{if(!i)return 0;let d=0;for(let q=0;q<12;q++)d+=chroma[i][q]*chroma[i-1][q];return 1-d}),HC=z(hc);
+  let b0=0,bb=-1e9;for(let k=0;k<4;k++){let s=0;for(let i=k;i<nb;i+=4){s+=1.0*LZ[i]-.6*HZ[i]+1.5*HC[i];if(i+1<nb)s+=.8*HZ[i+1];if(i+3<nb)s+=.8*HZ[i+3];if(i+2<nb)s-=.3*HZ[i+2]}if(s>bb){bb=s;b0=k}}
+  return{beats:beats.map(x=>Math.round(x*10000)/10000),b0,bpm:Math.round(bpm*10)/10,steady}}
 function beatPosAt(p){const B=song.beats,n=B.length;if(n<2)return(p-B[0])/.5;if(p<=B[0])return(p-B[0])/(B[1]-B[0]);if(p>=B[n-1])return n-1+(p-B[n-1])/(B[n-1]-B[n-2]);
   let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(B[m]<=p)lo=m;else hi=m}return lo+(p-B[lo])/(B[hi]-B[lo])}
 function timeOfBeat(u){const B=song.beats,n=B.length;if(n<2)return B[0]+u*.5;if(u<=0)return B[0]+u*(B[1]-B[0]);if(u>=n-1)return B[n-1]+(u-n+1)*(B[n-1]-B[n-2]);const i=Math.floor(u);return B[i]+(u-i)*(B[i+1]-B[i])}
@@ -731,14 +760,14 @@ const libSave=()=>iset('libIndex',LIB);
 function toStereo(ab){const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L,b=ac.createBuffer(2,ab.length,ab.sampleRate);b.getChannelData(0).set(L);b.getChannelData(1).set(R);return b}
 function silent(ab){const L=ab.getChannelData(0),R=ab.numberOfChannels>1?ab.getChannelData(1):L;let pk=0;for(let i=0;i<L.length;i+=64)pk=Math.max(pk,Math.abs(L[i]),Math.abs(R[i]));return pk<.003}
 function useSong(buf,m){pause();str=null;strRate=0;curStr=false;loopAB=null;loopBars=0;
-  if(!m.beats){const r=analyze(buf);m.beats=r.beats;m.b0=r.b0;m.bpm=r.bpm}
+  if(!m.beats||m.av!==2){const r=analyze(buf);m.beats=r.beats;m.b0=r.b0;m.bpm=r.bpm;m.av=2}
   song={buf,name:m.name,bpm:m.bpm,beats:m.beats,b0:m.b0||0,id:m.id};pausedP=0;setDeckBuf(false);peaks();schedN=null;cutK=null;lock=false;S.cues=(m.cues||[null,null,null,null]).slice(0,4);
   S.curId=m.id;m.used=Date.now();libSave();save();ui();if(S.keep&&S.rate!==1)scheduleStretch()}
 async function addFiles(files){files=[...files];if(!files.length)return;ctx();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   let first=null,ok=0,ng=0;
   for(let i=0;i<files.length;i++){const f=files[i];busy(true,`追加中…（${i+1}/${files.length}）`,f.name);
     try{const ab=await decode(f);if(silent(ab)){ng++;continue}const buf=toStereo(ab);$('#busyS').textContent=`${f.name}（BPMを調べています）`;await new Promise(z=>setTimeout(z,10));
-      const d=analyze(buf),m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,''),size:f.size,dur:buf.duration,bpm:d.bpm,beats:d.beats,b0:d.b0,cues:[null,null,null,null],added:Date.now(),used:0};
+      const d=analyze(buf),m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name.replace(/\.[^.]+$/,''),size:f.size,dur:buf.duration,bpm:d.bpm,beats:d.beats,b0:d.b0,av:2,cues:[null,null,null,null],added:Date.now(),used:0};
       iset('lib:'+m.id,f);LIB.push(m);ok++;if(!first)first={buf,m}}catch(e){ng++}}
   libSave();busy(false);if(first)useSong(first.buf,first.m);renderLib();
   toast(ok?`${ok}曲をライブラリに入れたよ${ng?`（${ng}曲は読み込めなかった）`:''}`:'読み込めなかったよ（保護された曲は使えません）')}
