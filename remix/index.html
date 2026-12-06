@@ -911,7 +911,7 @@ function drawTT(){const cv=$('#tt'),r=cv.getBoundingClientRect(),dp=devicePixelR
   c.fillStyle='rgba(255,255,255,.92)';c.font=`900 ${vr*.075}px ${TC.fn}`;c.textAlign='center';c.fillText(S.plat===0?'REMIX':'SCRATCH',0,-vr*.08);
   c.font=`700 ${vr*.06}px ${TC.fb}`;const nm=S.plat===0?(song?song.name:'NO RECORD'):NETA[S.neta][0];c.fillText(nm.length>14?nm.slice(0,13)+'…':nm,0,vr*.1);
   c.fillStyle='#0b0716';c.beginPath();c.arc(0,0,vr*.03,0,TAU);c.fill();c.restore();
-  c.save();c.translate(W*.9,W*.12);c.strokeStyle='#cfc6e8';c.lineWidth=W*.018;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.lineTo(-W*.06,W*.5);c.lineTo(-W*.13,W*.6);c.stroke();
+  c.save();c.translate(W*.1,W*.1);c.rotate(-Math.PI/2);c.strokeStyle='#cfc6e8';c.lineWidth=W*.018;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.lineTo(-W*.06,W*.5);c.lineTo(-W*.13,W*.6);c.stroke();
   c.fillStyle='#e9e3ff';c.fillRect(-W*.16,W*.58,W*.06,W*.05);c.fillStyle='#3a2d5c';c.beginPath();c.arc(0,0,W*.04,0,TAU);c.fill();c.restore()}
 // platter touch
 let tg=null,ttHB=null;const cvT=$('#tt');
