@@ -104,6 +104,7 @@ label.f output{text-align:right;font:700 12px var(--fn);color:var(--ink)}
 .pad.dn{transform:scale(.95)}.pad.dn i{opacity:1;transition:none}.pad.dn span{color:#111;text-shadow:none}
 .pads.arrange .pad{animation:wig .5s ease-in-out infinite alternate;border-style:dashed}.pads.arrange .pad.sel{animation:none;border-style:solid;box-shadow:0 0 0 3px var(--c),0 0 22px var(--c);transform:scale(.96)}@keyframes wig{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
 .snds{display:flex;flex-wrap:wrap;gap:6px;padding:2px}.snds b{width:100%;font:800 11px var(--fn);color:var(--dim);letter-spacing:.1em;margin-top:4px}.snds button{border-radius:10px;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,var(--well));color:var(--c);font:800 13px var(--fn);padding:8px 10px;min-height:38px}.snds button.cur{background:var(--c);color:var(--on)}
+.pads{touch-action:none}
 .pad em{position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
 /* fx */
 .xy{position:relative;height:150px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--cyan) 10%,transparent),transparent 40%,transparent 60%,color-mix(in srgb,var(--pink) 10%,transparent)),repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 25%),repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 25%),var(--well);touch-action:none;overflow:hidden}
@@ -949,7 +950,12 @@ let smpBuf={},smpLoading=false;
 // パッドの音: フリー素材のワンショット。ページに埋め込み済み(PAD_B64)ならそれを、なければ同じフォルダのmp3を読む。読めなければ合成音のまま
 function loadSmp(){if(smpLoading||!ac)return;smpLoading=true;const E=window.PAD_B64||{};
   Promise.all(SND.filter(x=>x.f).map(x=>[x.id,x.f]).map(([i,f])=>(E[f]?Promise.resolve(Uint8Array.from(atob(E[f]),c=>c.charCodeAt(0)).buffer):fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}))
-    .then(b=>ac.decodeAudioData(b)).then(x=>{smpBuf[i]=x}).catch(()=>{}))).then(()=>buildPads())}
+    .then(b=>ac.decodeAudioData(b)).then(x=>{smpBuf[i]=trimHead(x)}).catch(()=>{}))).then(()=>buildPads())}
+// 音の頭の無音（mp3の詰め物・息継ぎ）を削って、叩いた瞬間に音が出るようにする。2ms残してフェードイン
+function trimHead(x){const C=x.numberOfChannels,sr=x.sampleRate;let pk=0;for(let c=0;c<C;c++){const d=x.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}}
+  let st=x.length;for(let c=0;c<C;c++){const d=x.getChannelData(c);for(let i=0;i<st;i++)if(Math.abs(d[i])>pk*.05){st=i;break}}
+  st=Math.max(0,st-Math.floor(sr*.002));if(st<8)return x;const n=x.length-st,o=ac.createBuffer(C,n,sr),fi=Math.floor(sr*.002);
+  for(let c=0;c<C;c++){const d=x.getChannelData(c).subarray(st),e=o.getChannelData(c);e.set(d);for(let i=0;i<fi&&i<n;i++)e[i]*=i/fi}return o}
 const synBuf={};function sndBuf(x){if(smpBuf[x.id])return smpBuf[x.id];if(!synBuf[x.id]){seed=3;synBuf[x.id]=mkBuf(norm(synthOf(x)()))}return synBuf[x.id]}
 function buildPads(){loadSmp();padBufs=Array.from({length:12},(_,i)=>padCustom[i]?mkBuf(padCustom[i].d,padCustom[i].sr):sndBuf(padSnd(i)))}
 function renderPads(){$('#pads').innerHTML=Array.from({length:12},(_,i)=>`<button class="pad${swapSel===i?' sel':''}" data-p="${i}" style="--c:var(--${padSnd(i).c})"><i></i>${padCustom[i]?'<em></em>':''}<span></span></button>`).join('');$('#pads').classList.toggle('arrange',swapMode);
