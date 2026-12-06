@@ -1174,7 +1174,7 @@ addEventListener('resize',()=>wave(sel!=null?sel:12));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 
 renderAll();$('#pos').textContent=LET(S.cur)+' 1.1';
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).catch(()=>{})}catch(e){}
 idbOpen().then(()=>db&&idbLoad()).then(()=>{renderGrid();wave(12)});
 }
 </script>

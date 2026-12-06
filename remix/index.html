@@ -411,7 +411,8 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
 <div class="busy" id="busy" hidden><div><b id="busyT">処理中…</b><span id="busyS"></span></div></div>
 
 <script>
-window.addEventListener('error',e=>{try{const d=document.getElementById('bootErr')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'bootErr'}));d.style.cssText='position:fixed;left:10px;right:10px;bottom:90px;z-index:99;background:#2a0b18;border:2px solid #ff4d6d;color:#fff;border-radius:12px;padding:10px 12px;font:13px/1.4 system-ui';d.textContent='エラーが出ました（この画面をスクショしてClaudeに送ってね）：'+(e.message||e)}catch(_){}});
+window.addEventListener('error',e=>{try{const d=document.getElementById('bootErr')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'bootErr'}));d.style.cssText='position:fixed;left:10px;right:10px;bottom:90px;z-index:99;background:#2a0b18;border:2px solid #ff4d6d;color:#fff;border-radius:12px;padding:10px 12px;font:13px/1.4 system-ui';d.innerHTML='';d.append('エラーが出ました（この画面をスクショしてClaudeに送ってね）：'+(e.message||e));const b=document.createElement('button');b.textContent='最新版を読み込み直す';b.style.cssText='display:block;margin-top:8px;padding:10px 14px;border-radius:10px;border:0;background:#ff4d6d;color:#fff;font:700 14px system-ui';
+  b.onclick=async()=>{try{const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)))}catch(_){}location.replace(location.pathname+'?v='+Date.now())};d.append(b)}catch(_){}});
 {
 const $=s=>document.querySelector(s);
 const SR=44100,TAU=Math.PI*2,E=Math.exp,S_=Math.sin;
@@ -1204,7 +1205,7 @@ addEventListener('hashchange',()=>go(location.hash.slice(1)));
 $('#mplay').onclick=()=>$('#play').click();$('#mbeat').onclick=()=>$('#beatOn').click();
 setTheme(S.theme||'neon');go(location.hash.slice(1)||'remix');
 renderPads();ui();
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).catch(()=>{})}catch(e){}
 idb().then(async()=>{if((S.padv||1)<2){try{const old=[];for(let o=0;o<12;o++)old[o]=await iget('pad'+o);const pv=[];
     for(let n=0;n<12;n++){const o=[0,1,7,11,5,8,2,4,10,3,9,6][n];await iset('pad'+n,old[o]||null);if(S.pv[o]!=null)pv[n]=S.pv[o]}S.pv=pv;S.pn={};S.padv=2;saveNow()}catch(e){}}
   for(let i=0;i<PADS.length;i++){const v=await iget('pad'+i);if(v)padCustom[i]=v}renderPads();if(ac)buildPads();await libInit()});

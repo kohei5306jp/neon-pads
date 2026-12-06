@@ -58,7 +58,7 @@ h1 small{display:block;font:700 13px "Zen Kaku Gothic New",sans-serif;letter-spa
 {
 const P=['#ff2bd6','#ff2bd6','#ff2bd6','#ff2bd6','#a259ff','#a259ff','#a259ff','#a259ff','#00e5ff','#00e5ff','#00e5ff','#00e5ff','#ff8a00','#ff8a00','#ff8a00','#ff8a00'],ON=[2,5,11,12,14];
 document.querySelector('.grid').innerHTML=P.map((c,i)=>`<i style="--p:${c}" class="${ON.includes(i)?'on':''}"></i>`).join('');
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}catch(e){}
 }
 </script>
 </body>
