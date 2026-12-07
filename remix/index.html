@@ -386,9 +386,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
 </div>
 <div class="sheet lib" id="lib" aria-hidden="true">
   <h3><span>MY LIBRARY <small id="libn" style="color:var(--dim);font:700 12px var(--fn)"></small></span><button class="btn" id="libx" aria-label="閉じる">✕</button></h3>
-  <div class="row" style="gap:8px"><button class="load" id="libadd" style="flex:1">＋ 曲を追加</button><button class="load" id="libcloud" style="flex:1;border-color:var(--cyan);color:var(--cyan)">☁ クラウドから</button></div>
-  <p class="note" id="cloudHelp" hidden>「ブラウズ」→ iCloud Drive・Google Drive・Dropbox などから曲を選べます。Google DriveやDropboxが出ないときは、そのアプリを入れて、ファイルアプリの「…」→「編集」でオンにしてね。</p>
-  <input type="file" id="cfile" multiple hidden>
+  <button class="load" id="libadd">＋ 曲を追加（まとめて選べます）</button>
   <input type="search" id="libq" placeholder="曲名でさがす" aria-label="曲名でさがす" hidden>
   <div class="libl" id="libl"></div>
   <p class="note" id="libs"></p>
@@ -659,13 +657,18 @@ async function doStretch(){if(!song||!S.keep||Math.abs(S.rate-1)<.001)return;con
   try{const L=song.buf.getChannelData(0),R=song.buf.getChannelData(1),out=await wsola([L,R],r,f=>{$('#busyS').textContent=`ピッチを保ったまま速さを変えています（${Math.round(f*100)}%）`});
     const b=ac.createBuffer(2,out[0].length,song.buf.sampleRate);b.getChannelData(0).set(out[0]);b.getChannelData(1).set(out[1]);str=b;strRate=r;
     if(S.rate===r&&S.keep)setDeckBuf(true)}catch(e){toast('変換に失敗しちゃった')}busy(false);ui()}
-async function wsola(chs,rate,prog){const len=chs[0].length,Nf=2048,Hs=512,tol=480,win=new Float32Array(Nf);for(let i=0;i<Nf;i++)win[i]=.5-.5*Math.cos(TAU*i/Nf);
-  const m=new Float32Array(len);for(let i=0;i<len;i++)m[i]=(chs[0][i]+chs[1][i])*.5;
+// ピッチを保ったまま速さを変える（WSOLA）。つなぎ目は「粗く探す→1サンプル単位で詰める」の2段階で、波の形がぴったり合う所を選ぶ
+async function wsola(chs,rate,prog){const len=chs[0].length,Nf=1536,Hs=384,tol=512,CL=768,win=new Float32Array(Nf);for(let i=0;i<Nf;i++)win[i]=.5-.5*Math.cos(TAU*i/Nf);
+  const m=new Float32Array(len),lp=new Float32Array(len);for(let i=0;i<len;i++)m[i]=(chs[0][i]+chs[1][i])*.5;
+  {let a=0;for(let i=0;i<len;i++){a+=m[i]-(i>=8?m[i-8]:0);lp[i]=a*.125}}
   const outLen=Math.ceil(len/rate)+Nf,o=chs.map(()=>new Float32Array(outLen)),w=new Float32Array(outLen);let prev=0,k=0;
+  const ncc=(x,p,q,step)=>{let s=0,e=0;for(let j=0;j<CL;j+=step){const b=x[q+j];s+=x[p+j]*b;e+=b*b}return s/Math.sqrt(e+1e-9)};
   while(true){const s=k*Hs,a=Math.round(s*rate);if(a+Nf>=len||s+Nf>=outLen)break;let best=a;
-    if(k>0){const nat=prev+Hs;let bs=-Infinity;for(let d=-tol;d<=tol;d+=16){const c=a+d;if(c<0||c+Nf>=len)continue;let sum=0;for(let j=0;j<512;j+=4)sum+=m[nat+j]*m[c+j];if(sum>bs){bs=sum;best=c}}}
+    if(k>0){const nat=prev+Hs;if(nat+CL<len){let bs=-Infinity,bc=a;
+      for(let d=-tol;d<=tol;d+=8){const c=a+d;if(c<0||c+Nf>=len)continue;const v=ncc(lp,nat,c,8);if(v>bs){bs=v;bc=c}}
+      bs=-Infinity;best=bc;for(let c=bc-8;c<=bc+8;c++){if(c<0||c+Nf>=len)continue;const v=ncc(m,nat,c,2);if(v>bs){bs=v;best=c}}}}
     for(let c=0;c<chs.length;c++){const src2=chs[c],dst=o[c];for(let j=0;j<Nf;j++)dst[s+j]+=src2[best+j]*win[j]}for(let j=0;j<Nf;j++)w[s+j]+=win[j];
-    prev=best;k++;if(k%400===0){prog(a/len);await new Promise(z=>setTimeout(z,0))}}
+    prev=best;k++;if(k%200===0){prog(a/len);await new Promise(z=>setTimeout(z,0))}}
   for(let c=0;c<o.length;c++){const d=o[c];for(let i=0;i<outLen;i++)d[i]=w[i]>.1?d[i]/w[i]:d[i]}return o}
 
 let pull=null;
@@ -822,7 +825,22 @@ const GEN=[
  {n:'BRASS BAND',sw:.22,v:{k:()=>room(bdrum(58,.32),.18),c:()=>room(cym(.95,.22),.15),s:()=>room(snare({tf:250,td:.04,nf:3800,nd:.13,tone:.35,nz:1}),.3)},
   p:{k:'X.....x.X.....X.',c:'x.....g.x.....g.',s:'x.gxX.gxx.gxX.gx'}},
  {n:'MARCHING',v:{b:()=>room(bdrum(52,.3),.3),B:()=>room(bdrum(78,.22),.3),s:()=>room(snare({tf:340,td:.03,nf:5200,nd:.09,tone:.4,nz:1}),.4),t:()=>room(tom(190,.15),.3),c:()=>room(cym(1,.6),.35)},
-  p:{b:'X.......X.......',B:'....X.......X..x',s:'X.xxX.x.X.xxXxX.',t:'..x...x...x.x.x.',c:'X...............'}}];
+  p:{b:'X.......X.......',B:'....X.......X..x',s:'X.xxX.x.X.xxXxX.',t:'..x...x...x.x.x.',c:'X...............'}},
+ // ↓ アングラ系ヒップホップ（90年代NY・西海岸ジャジー・ヨレ・ブレイク・レゲエ混じり）。パターンはオリジナル
+ {n:'DUSTY NY',sw:.1,v:{k:()=>lofi(kick({f0:110,f1:47,pd:.04,dec:.36,click:.5,drive:2.8,len:.65}),{ds:2,q:40,lp:6500}),s:()=>lofi(room(snare({tf:200,td:.07,nf:2400,nd:.22,tone:.55,nz:1}),.32),{ds:2,q:40,lp:6500}),h:()=>lofi(hat({s:1.2,nz:.6},.045,.25),{ds:2,q:40,lp:6500}),o:()=>lofi(hat({s:1.2,nz:.55},.2,.5),{ds:2,q:40,lp:6500})},
+  p:{k:'X......X..X.....',s:'....X.......X...',h:'x.x.x.x.x.x.x...',o:'..............x.'}},
+ {n:'JAZZY HEAD NOD',sw:.24,v:{k:()=>room(kick({f0:100,f1:48,pd:.04,dec:.3,click:.25,drive:1.4,len:.55}),.08),s:()=>room(snare({tf:190,td:.05,nf:2500,nd:.28,tone:.25,nz:.9}),.35),rd:()=>room(cym(.85,.32),.18),r:()=>room(rim(),.25)},
+  p:{k:'X.......X.X.....',s:'....X.......X...',rd:'x.xxx.xxx.xxx.xx',r:'..........g.....'}},
+ {n:'DRUNK SWING',sw:.18,nd:{k:-12,s:22,h:-8},v:{k:()=>lofi(kick({f0:105,f1:46,pd:.05,dec:.34,click:.35,drive:2,len:.6}),{ds:2,q:36,lp:5200}),s:()=>lofi(room(mix([snare({tf:210,td:.05,nf:2600,nd:.16,tone:.4,nz:1}),1],[clap({f:1200,tail:.12}),.5]),.2),{ds:2,q:36,lp:5200}),h:()=>lofi(hat({s:1.25,nz:.5},.04,.22),{ds:2,q:36,lp:5200})},
+  p:{k:'X..x......X..x..',s:'....X.......X...',h:'x.xgx.x.x.xgx.x.'}},
+ {n:'DUSTY BREAKS',sw:.08,v:{k:()=>lofi(room(kick({f0:120,f1:50,pd:.03,dec:.28,click:.6,drive:2.2,len:.55}),.1),{ds:3,q:32,lp:5000}),s:()=>lofi(room(snare({tf:230,td:.06,nf:3000,nd:.18,tone:.45,nz:1}),.3),{ds:3,q:32,lp:5000}),h:()=>lofi(hat({s:1.3,nz:.5},.035,.2),{ds:3,q:32,lp:5000})},
+  p:{k:'X.X.......X.x...',s:'....X..g.g.gX..g',h:'xgxgxgxgxgxgxgxg'}},
+ {n:'MELLOW RIM',sw:.2,v:{k:()=>room(kick({f0:90,f1:45,pd:.05,dec:.38,click:.15,drive:1.2,len:.65}),.1),r:()=>room(rim(),.3),sh:()=>svf(noise(.09,.035),6500,1.2,'b')},
+  p:{k:'X.......X..x....',r:'....X.......X...',sh:'xgxgxgxgxgxgxgxg'}},
+ {n:'UPTOWN BOUNCE',sw:.14,v:{k:()=>room(kick({f0:125,f1:50,pd:.03,dec:.3,click:.6,drive:2.4,len:.55}),.06),s:()=>room(snare({tf:220,td:.06,nf:3000,nd:.18,tone:.5,nz:1}),.28),h:()=>hat({s:1.25,nz:.55},.045,.25),tb:()=>hat({s:1.7,nz:.35},.09,.3)},
+  p:{k:'X..X..X...X.....',s:'....X.......X...',h:'x.x.x.x.x.x.x.x.',tb:'..x...x...x...x.'}},
+ {n:'RAGGA HIP HOP',sw:.1,v:{k:()=>room(kick({f0:105,f1:47,pd:.04,dec:.36,click:.35,drive:2,len:.6}),.1),s:()=>room(snare({tf:220,td:.06,nf:3200,nd:.17,tone:.45,nz:1}),.28),r:()=>room(rim(),.25),h:()=>hat({s:1.25,nz:.45},.04,.2)},
+  p:{k:'X..X..X.X..X..X.',s:'....X.......X...',r:'..x...x...x...x.',h:'x.x.x.x.x.x.x.x.'}}];
 let beatBufs={};
 function mkBuf(d,sr=SR){const b=ac.createBuffer(1,d.length,sr);b.getChannelData(0).set(d);return b}
 function buildBeat(){const G2=GEN[S.genre];if(beatBufs.i===S.genre)return;seed=11;beatBufs={i:S.genre};for(const[k,f]of Object.entries(G2.v))beatBufs[k]=mkBuf(norm(f()))}
@@ -862,7 +880,7 @@ function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.n
   const cur=Math.ceil(G.u*4-1e-6);if(schedN==null||schedN<cur-1||schedN>cur+12)schedN=cur;
   while(true){const t=toReal(G,schedN/4);if(t>now+AH)break;if(G.L&&loopAB&&timeOfBeat(schedN/4)>=loopAB[1]-.002)break;
     if(t>=now-.012&&S.clk&&G.L&&schedN%4===0){const st=((schedN-4*b0)%16+16)%16;hitClick(st===0,Math.max(now,t))}
-    if(t>=now-.012&&beatOn){const st=((schedN-4*b0)%16+16)%16,tb=G2.sw&&(schedN&1)?toReal(G,(schedN+G2.sw)/4):t;for(const[k,pat]of Object.entries(G2.p)){const v=V[pat[st]];if(v)hitBeat(k,Math.max(now,tb),v)}}schedN++}
+    if(t>=now-.012&&beatOn){const st=((schedN-4*b0)%16+16)%16,tb=G2.sw&&(schedN&1)?toReal(G,(schedN+G2.sw)/4):t;for(const[k,pat]of Object.entries(G2.p)){const v=V[pat[st]];if(v)hitBeat(k,Math.max(now,tb+((G2.nd&&G2.nd[k])||0)/1000),v)}}schedN++}
   if(roll){const r=roll,stp=()=>{if(!r.acc)return r.st;const e=r.nu-r.u0;return e<1?.5:e<2?.25:.125};if(r.nu<G.u-1||r.nu>G.u+8){const s0=stp();r.nu=Math.ceil(G.u/s0-1e-6)*s0;r.u0=G.u}
     while(true){const t=toReal(G,r.nu);if(t>now+AH)break;if(t>=now-.012){const v=r.acc?Math.min(1,.3+.7*(r.nu-r.u0)/3):Math.min(1,.38+.62*r.n*r.st/4);hitBeat(rollKey(),Math.max(now,t),v);r.n++}r.nu+=stp()}}
   if(cutJob){const half=2/cutJob.div,ck=Math.ceil(G.u/half-1e-6);if(cutK==null||cutK<ck-1||cutK>ck+64)cutK=ck;
@@ -1136,8 +1154,6 @@ addEventListener('resize',drawWave);
 
 /* ---------- controls ---------- */
 const pick=()=>$('#file').click();$('#load1').onclick=()=>LIB.length?openLib():pick();$('#load2').onclick=openLib;
-$('#libcloud').onclick=()=>{$('#cloudHelp').hidden=false;$('#cfile').click()};
-$('#cfile').onchange=e=>{const fs=[...e.target.files].filter(f=>/^(audio|video)\//.test(f.type)||/\.(mp3|m4a|wav|aac|flac|aif|aiff|caf|mp4|mov|ogg)$/i.test(f.name));const bad=e.target.files.length-fs.length;e.target.value='';if(bad)toast('音楽ファイル以外は外したよ');if(fs.length)addFiles(fs)};
 $('#file').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addFiles(fs)};
 $('#libo').onclick=openLib;$('#libx').onclick=closeLib;$('#libadd').onclick=pick;
 $('#libq').addEventListener('input',e=>{libQ=e.target.value;renderLib()});
