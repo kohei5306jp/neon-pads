@@ -117,7 +117,7 @@ label.f output{text-align:right;font:700 12px var(--fn);color:var(--ink)}
 .caps button b{font:900 16px var(--fn);line-height:1}.caps button small{font:700 9px var(--fb);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .caps button.full{border-style:solid;border-color:var(--amb);background:color-mix(in srgb,var(--amb) 14%,var(--well));color:color-mix(in srgb,var(--amb) 70%,var(--ink))}
 .caps button.on{background:var(--amb);color:var(--on);box-shadow:0 0 16px var(--amb)}.caps button.press{transform:scale(.96)}
-.capm .seg button{min-height:34px}.lab.sub{font-size:10px;letter-spacing:0;margin-top:2px}
+.capm .seg button{min-height:34px}.capsw span{font-size:12px}body.capduck #isoB>*:first-child{opacity:.45;filter:saturate(.4)}.lab.sub{font-size:10px;letter-spacing:0;margin-top:2px}
 details.help summary{cursor:pointer;color:var(--dim);font:700 12px var(--fb);padding:6px 0}details.help .note{margin:6px 0}
 .genres button{border-color:var(--amb);color:color-mix(in srgb,var(--amb) 60%,var(--ink));background:color-mix(in srgb,var(--amb) 15%,var(--well))}.genres button.on{background:var(--amb);color:var(--on);box-shadow:0 0 14px var(--amb)}
 #beatOn{border:2px solid var(--amb);color:color-mix(in srgb,var(--amb) 60%,var(--ink));min-width:96px}#beatOn.on{background:var(--amb);color:var(--on);box-shadow:0 0 16px var(--amb)}
@@ -368,6 +368,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
     <div class="cuts rolls"><span class="lab">ROLL</span><button data-roll="4">1/4</button><button data-roll="8">1/8</button><button data-roll="16">1/16</button><button data-roll="32">1/32</button><button class="bldT" aria-label="ロール中にフィルターが開いていくビルドアップ">BUILD</button></div>
     <div class="caps" id="caps"><span class="lab">CAPTURE</span><button data-cap="0"></button><button data-cap="1"></button><button data-cap="2"></button><button data-cap="3"></button></div>
     <div class="row capm"><span class="lab jp">とり方</span><div class="seg" id="capm"><button data-cm="0">ドラムだけ抜く</button><button data-cm="1">まるごと</button></div></div>
+    <div class="sw capsw"><span>CAPTUREを鳴らしている間、元の曲の低音（キック・ベース）を自動で消す</span><button class="tg" id="capBass" aria-label="CAPTURE中は低音を自動で消す"></button></div>
     <div class="chips genres" id="genres"></div>
     <div class="lab sub">足したBEATの太鼓ごとの音量（左のボタンでミュート）</div>
     <div class="bars" id="bpB"></div>
@@ -705,8 +706,8 @@ function lrollStop(len){if(!lroll||lroll.len!==len)return;const r=lroll;lroll=nu
 function updLoop(){if(!dS)return;dS.send({t:'loop',ab:loopAB&&song?[loopAB[0]/sf()*dS.bsr,loopAB[1]/sf()*dS.bsr]:null})}
 function setDeckBuf(useS){if(!song||!dS)return;const orig=dS.has?posNow():pausedP,b=useS?str:song.buf;curStr=!!useS;dS.bsr=b.sampleRate;dS.n=b.length;dS.has=true;
   dS.send({t:'buf',L:b.getChannelData(0),R:b.getChannelData(1),bsr:b.sampleRate,pos:Math.max(1,orig/sf()*b.sampleRate)});dS.send({t:'base',v:curStr?1:S.rate});updLoop()}
-function startSrc(p){if(!song)return;ctx();if(!dS.has)setDeckBuf(false);if(p!=null)dS.send({t:'pos',p:Math.max(1,p/sf()*dS.bsr)});dS.send({t:'motor',on:true});dS.motor=true;dS.ended=false;playing=true;lock=true;schedN=null;cutK=null;ui()}
-function pause(){if(!dS)return;if(ac)capStopAt(ac.currentTime);if(pull)pullCancel();pausedP=posNow();dS.send({t:'motor',on:false,tau:.18});dS.motor=false;playing=false;ui()}
+function startSrc(p){if(!song)return;ctx();if(!dS.has)setDeckBuf(false);if(p!=null)dS.send({t:'pos',p:Math.max(1,p/sf()*dS.bsr)});dS.send({t:'motor',on:true});dS.motor=true;dS.ended=false;playing=true;lock=true;schedN=null;cutK=null;applyIso();ui()}
+function pause(){if(!dS)return;if(ac)capStopAt(ac.currentTime);setTimeout(applyIso,0);if(pull)pullCancel();pausedP=posNow();dS.send({t:'motor',on:false,tau:.18});dS.motor=false;playing=false;ui()}
 function seek(p){p=Math.max(0,Math.min(dur()-.01,p));if(loopAB&&(p<loopAB[0]||p>=loopAB[1])){loopAB=null;loopU=null;loopBars=0;updLoop()}pausedP=p;if(dS&&dS.has)dS.send({t:'pos',p:Math.max(1,p/sf()*dS.bsr)});schedN=null;cutK=null;ui()}
 function setRate(r){S.rate=Math.round(r*100)/100;save();if(!dS||!dS.has){ui();return}
   if(S.keep&&Math.abs(S.rate-1)>.001){if(strRate===S.rate&&str)setDeckBuf(true);else{if(curStr)setDeckBuf(false);dS.send({t:'base',v:S.rate});scheduleStretch()}}
@@ -995,7 +996,7 @@ function capStopAt(t){if(capSrc){try{capSrc.g.gain.setTargetAtTime(0,t,.006);cap
 function playCap(t,barDur,ph){const b=capBuf(capOn);if(!b||!(barDur>.2))return;if(!capBus){capBus=g(1);capBus.connect(beatBus)}capStopAt(t);
   const s=ac.createBufferSource(),gg=g(0);s.buffer=b;s.playbackRate.value=Math.max(.5,Math.min(2,b.duration/barDur));s.connect(gg);gg.connect(capBus);
   gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(1,t+.003);s.start(t,Math.max(0,Math.min(b.duration-.01,ph*b.duration)));capSrc={s,g:gg}}
-function capToggle(i){ctx();if(capOn===i){capOn=-1;capStopAt(ac.currentTime);renderCaps();return}capOn=i;
+function capToggle(i){ctx();if(capOn===i){capOn=-1;capStopAt(ac.currentTime);applyIso();renderCaps();return}capOn=i;applyIso();
   if(playing&&song){const G=gridNow();if(G.L){const b0=song.b0||0,ub=b0+4*Math.floor((G.u-b0)/4+1e-6),bd=toReal(G,ub+4)-toReal(G,ub);playCap(ac.currentTime+.01,bd,Math.max(0,(G.u-ub)/4))}}renderCaps()}
 async function capTake(i){if(!song||!song.beats){toast('先に曲を読み込んでね');return}if(capBusy)return;capBusy=true;ctx();
   try{const u=beatPosAt(posNow()),b0=song.b0||0,ub=b0+4*Math.floor((u-b0)/4+1e-6),a=timeOfBeat(ub),e=timeOfBeat(ub+4),buf=song.buf,sr=buf.sampleRate,M=Math.round(.3*sr);
@@ -1006,10 +1007,10 @@ async function capTake(i){if(!song||!song.beats){toast('先に曲を読み込ん
     for(let k=0;k<fi;k++){const w=k/fi;L[k]*=w;R[k]*=w}for(let k=0;k<fo;k++){const w=k/fo;L[n-1-k]*=w;R[n-1-k]*=w}
     CAP[i]={L,R,sr,name:song.name};capBufs[i]=null;iset('cap'+i,CAP[i]);toast(`CAPTURE ${i+1} に1小節とったよ（タップで鳴らす）`);buzz()}
   catch(err){toast('うまく取れなかった…再生位置を少し進めてもう一度')}finally{busy(false);capBusy=false;renderCaps()}}
-function capDel(i){if(!CAP[i])return;if(capOn===i){capOn=-1;if(ac)capStopAt(ac.currentTime)}CAP[i]=null;capBufs[i]=null;iset('cap'+i,null);renderCaps();toast(`CAPTURE ${i+1} を消したよ`)}
+function capDel(i){if(!CAP[i])return;if(capOn===i){capOn=-1;if(ac)capStopAt(ac.currentTime);applyIso()}CAP[i]=null;capBufs[i]=null;iset('cap'+i,null);renderCaps();toast(`CAPTURE ${i+1} を消したよ`)}
 function renderCaps(){document.querySelectorAll('[data-cap]').forEach(b=>{const i=+b.dataset.cap,c=CAP[i];b.classList.toggle('full',!!c);b.classList.toggle('on',capOn===i);b.textContent='';
   const t=document.createElement('b'),m=document.createElement('small');t.textContent=c?String(i+1):'＋';m.textContent=c?c.name:'1小節とる';b.append(t,m)});
-  document.querySelectorAll('#capm button').forEach(b=>b.classList.toggle('on',+b.dataset.cm===(S.capMode===1?1:0)))}
+  document.querySelectorAll('#capm button').forEach(b=>b.classList.toggle('on',+b.dataset.cm===(S.capMode===1?1:0)));const cb=$('#capBass');if(cb)cb.classList.toggle('on',S.capBass!==false)}
 let schedWrap=false,prevGU=0;
 function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.now,AH=.16,b0=song&&song.b0!=null?song.b0:0,V={X:1,x:.6,g:.3},G2=GEN[S.genre];
   const cur=Math.ceil(G.u*4-1e-6);
@@ -1325,6 +1326,7 @@ function beatJump(dir){if(!song||lroll)return;ctx();const p=posNow(),u=beatPosAt
 {let cp=null;document.querySelectorAll('[data-cap]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();cp={i:+b.dataset.cap,t:Date.now(),id:e.pointerId};b.classList.add('press')});
   const up=e=>{b.classList.remove('press');if(!cp||cp.id!==e.pointerId)return;const{i,t}=cp;cp=null;if(Date.now()-t>600){capDel(i);return}if(!CAP[i])capTake(i);else capToggle(i);buzz()};
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',()=>{cp=null;b.classList.remove('press')});b.addEventListener('contextmenu',e=>e.preventDefault())})}
+$('#capBass').onclick=()=>{S.capBass=S.capBass===false;save();applyIso();renderCaps();buzz()};
 $('#capm').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b)return;S.capMode=+b.dataset.cm;save();renderCaps()};
 $('#bjL').onclick=()=>beatJump(-1);$('#bjR').onclick=()=>beatJump(1);
 document.querySelectorAll('[data-lr]').forEach(b=>{const len=+b.dataset.lr;
@@ -1353,7 +1355,9 @@ function brow(host,o){const r=document.createElement('div');r.className='brow';r
   const bt=r.querySelector('.bt');o.after=()=>bt.classList.toggle('off',o.isOff());const b=bar(r.lastChild,o);bt.addEventListener('pointerdown',e=>{e.preventDefault();ctx();o.toggle();bt.classList.toggle('off',o.isOff());b.refresh();buzz()});
   r.refresh=()=>{bt.classList.toggle('off',o.isOff());b.refresh()};return r}
 // アイソレーター: 左いっぱいで完全に消える、真ん中が元の音、右で少し持ち上げ(+6dB)
-function applyIso(){if(!ac)return;isoG.forEach((x,i)=>x.gain.setTargetAtTime(kill[i]?0:isoGain(S.iso[i]),ac.currentTime,.008))}
+// CAPTURE を鳴らしている間は、元の曲の低音（キック・ベース）を自動で抜く（キックがぶつからない）
+const capDuck=()=>S.capBass!==false&&capOn>=0&&playing;
+function applyIso(){if(!ac)return;const d=capDuck();isoG.forEach((x,i)=>x.gain.setTargetAtTime(kill[i]||(i===0&&d)?0:isoGain(S.iso[i]),ac.currentTime,.008));document.body.classList.toggle('capduck',d)}
 function applyEq(){if(!ac||!eqN.length)return;eqN.forEach((f,i)=>f.gain.setTargetAtTime(S.eq[i],ac.currentTime,.02))}
 function applyVoc(){if(!ac)return;const t=ac.currentTime;vocN.gain.setTargetAtTime(S.voc===0?1:0,t,.03);vocK.gain.setTargetAtTime(S.voc===1?1:0,t,.03);vocF.gain.setTargetAtTime(S.voc===2?1.6:0,t,.03)}
 $('#voc').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;ctx();S.voc=+b.dataset.v;save();applyVoc();ui()};
