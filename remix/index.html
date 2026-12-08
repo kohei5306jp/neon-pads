@@ -112,6 +112,13 @@ label.f output{text-align:right;font:700 12px var(--fn);color:var(--ink)}
 .lpx{gap:6px;margin-top:6px}.lpx .btn{flex:1;min-height:42px;font:700 12px var(--fb);padding:0 4px;white-space:nowrap}.lpx .lpl{flex:none;min-width:58px;text-align:center;font:700 12px var(--fb);color:var(--cyan)}
 .lrolls{margin-top:8px}.lrolls button{min-height:46px;border-radius:12px;border:1.5px solid var(--cyan);background:color-mix(in srgb,var(--cyan) 12%,var(--well));color:color-mix(in srgb,var(--cyan) 60%,var(--ink));font:700 13px var(--fb);touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer}.lrolls button.on{background:var(--cyan);color:var(--on);box-shadow:0 0 14px var(--cyan)}
 .lrnote{margin:4px 0 0;font-size:11px}
+.caps{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px;align-items:center}
+.caps button{min-height:56px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--amb) 55%,var(--line));background:var(--well);color:var(--dim);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 4px;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;min-width:0}
+.caps button b{font:900 16px var(--fn);line-height:1}.caps button small{font:700 9px var(--fb);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.caps button.full{border-style:solid;border-color:var(--amb);background:color-mix(in srgb,var(--amb) 14%,var(--well));color:color-mix(in srgb,var(--amb) 70%,var(--ink))}
+.caps button.on{background:var(--amb);color:var(--on);box-shadow:0 0 16px var(--amb)}.caps button.press{transform:scale(.96)}
+.capm .seg button{min-height:34px}.lab.sub{font-size:10px;letter-spacing:0;margin-top:2px}
+details.help summary{cursor:pointer;color:var(--dim);font:700 12px var(--fb);padding:6px 0}details.help .note{margin:6px 0}
 .genres button{border-color:var(--amb);color:color-mix(in srgb,var(--amb) 60%,var(--ink));background:color-mix(in srgb,var(--amb) 15%,var(--well))}.genres button.on{background:var(--amb);color:var(--on);box-shadow:0 0 14px var(--amb)}
 #beatOn{border:2px solid var(--amb);color:color-mix(in srgb,var(--amb) 60%,var(--ink));min-width:96px}#beatOn.on{background:var(--amb);color:var(--on);box-shadow:0 0 16px var(--amb)}
 .bpm{display:flex;align-items:center;gap:4px}.bpm b{font:900 20px var(--fn);min-width:70px;text-align:center}.bpm .btn{padding:0 8px;min-height:38px;font-size:11px}
@@ -286,6 +293,33 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
 .busy div{text-align:center}.busy b{display:block;font:900 26px var(--fn);color:var(--pink);text-shadow:0 0 14px var(--pink);margin-bottom:6px}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#rec.on{animation:none}.sheet,.xyd{transition:none}}
+
+/* ===== 横画面（スマホを横にしたとき）: 左にタブ、2列でスクロール少なく ===== */
+@media (orientation:landscape) and (max-height:620px){
+ :root{--rail:74px}
+ .tabs{top:0;bottom:0;right:auto;width:var(--rail);grid-template-columns:1fr;grid-auto-rows:min-content;align-content:center;gap:8px;padding:max(8px,var(--sat)) 6px 8px max(6px,env(safe-area-inset-left));border-top:0;border-right:1px solid var(--line)}
+ .tabs button{min-height:68px}
+ .app{max-width:none;margin:0 0 0 calc(var(--rail) + env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;padding:0 max(10px,env(safe-area-inset-right)) calc(var(--sab) + 14px) 10px!important}
+ .top{grid-column:1/-1;padding:max(6px,var(--sat)) 2px 6px}.top .btn{min-height:38px}
+ .card{padding:12px;gap:8px}
+ .app>.card{grid-column:2}
+ /* REMIX: 左＝デッキ（固定）、右＝ほかのカードをスクロール */
+ body[data-pg=remix] .app>.card[aria-label="デッキ"]{grid-column:1;grid-row:2/span 40;position:sticky;top:var(--toph,54px);max-height:calc(100svh - var(--toph,54px) - 8px);overflow-y:auto;overscroll-behavior:contain}
+ .wv{height:58px}
+ body[data-pg=remix] .app>.card[aria-label="デッキ"]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start}
+ body[data-pg=remix] .card[aria-label="デッキ"]>*{grid-column:1/-1}
+ body[data-pg=remix] .card[aria-label="デッキ"]>.title{grid-column:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:center;margin:0}
+ body[data-pg=remix] .card[aria-label="デッキ"]>.times{grid-column:2;gap:12px;align-self:center;margin:0}
+ .seg button{min-height:36px}.lpx{margin-top:0}.lpx .btn{min-height:38px}.lrolls{margin-top:0}.lrolls button{min-height:44px}
+ body:not([data-pg=remix]) .top .logo{display:none}
+ /* SCRATCH / PADS: 上の段に再生ミニバー、カードは横いっぱいで中を2列に */
+ body:not([data-pg=remix]) .top{grid-column:1}body:not([data-pg=remix]) .mini{grid-column:2;grid-row:1;align-self:center;margin-top:max(0px,var(--sat))}
+ body[data-pg=scratch] .app>.card[aria-label="ターンテーブル"],body[data-pg=pads] .app>.card[aria-label="サンプル"]{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px;row-gap:8px;align-items:start;align-content:start}
+ body[data-pg=scratch] .card[aria-label="ターンテーブル"]>*,body[data-pg=pads] .card[aria-label="サンプル"]>*{grid-column:2}
+ body[data-pg=scratch] .card[aria-label="ターンテーブル"]>.plat{grid-column:1;grid-row:1/span 30;width:calc(100svh - var(--toph,54px) - 40px);min-width:200px;max-width:none;position:sticky;top:calc(var(--toph,54px) + 6px)}
+ body[data-pg=pads] .card[aria-label="サンプル"]{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ body[data-pg=pads] .card[aria-label="サンプル"]>.pads{grid-column:1;grid-row:1/span 30;height:calc(100svh - var(--toph,54px) - 40px);min-height:200px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));position:sticky;top:calc(var(--toph,54px) + 6px)}
+}
 </style>
 </head>
 <body>
@@ -305,7 +339,6 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
     <div class="row"><span class="lab">LOOP</span><div class="seg" id="loops"><button data-lp="0">OFF</button><button data-lp="1">1拍</button><button data-lp="2">2拍</button><button data-lp="4">1小節</button><button data-lp="8">2小節</button><button data-lp="16">4小節</button></div></div>
     <div class="row lpx"><button class="btn" id="lpHalf" aria-label="ループを半分に">½</button><button class="btn" id="lpDbl" aria-label="ループを2倍に">×2</button><span class="lpl" id="lpLen">—</span><button class="btn" id="bjL" aria-label="前へジャンプ">◀ JUMP</button><button class="btn" id="bjR" aria-label="後ろへジャンプ">JUMP ▶</button></div>
     <div class="cuts lrolls"><span class="lab">ROLL</span><button data-lr=".0625">1/16</button><button data-lr=".125">1/8</button><button data-lr=".25">1/4</button><button data-lr=".5">1/2</button><button data-lr="1">1拍</button></div>
-    <p class="note lrnote">ROLLは押してる間だけ細かくループ。離すと、曲は止まらず進んでいた位置から続きが鳴るよ</p>
     <input type="file" id="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.flac,.mp4,.mov,.caf" multiple hidden>
   </section>
 
@@ -326,37 +359,22 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
     <p class="note">レコードを指でつかんで前後にこする＝スクラッチ。もう片方の指でクロスフェーダーを切るか、CUTボタンを押しっぱなしにするとビートに合わせて自動で切れます。CURVEはCUTがスクラッチ向き（端まで寄せた時だけ音が切れる）、MIXはなめらかに入れ替わります。</p>
   </section>
 
-  <section class="card" data-pg="remix" aria-label="スピード">
-    <h2>SPEED <b>速さを変える</b></h2>
-    <div class="big"><b id="spd">×1.00</b><span id="spdb">BPM — → —</span></div>
-    <div class="chips" id="presets"></div>
-    <input type="range" id="spr" min="50" max="150" step="1" value="100" aria-label="スピード">
-    <div class="sw"><span>ピッチを保つ（声の高さを変えずに速さだけ変える）</span><button class="tg" id="keep" aria-label="ピッチを保つ"></button></div>
-  </section>
 
   <section class="card" data-pg="remix" aria-label="ビート">
-    <h2>BEAT <b>ビートの抜き差し</b></h2>
-    <p class="note" style="margin:0 0 2px">左のボタンで「消す／戻す」。バーは指で触ったところがそのままの量（左＝消える・真ん中＝元の音・右＝強く）。2回タップで真ん中に戻る。</p>
+    <h2>BEAT <b>抜き差し・足す</b></h2>
     <div class="bars" id="isoB"></div>
     <div class="kills" id="kills"></div>
-    <div class="row"><span class="lab">VOCAL</span><div class="seg" id="voc"><button data-v="0">そのまま</button><button data-v="1">ボーカルを消す</button><button data-v="2">ボーカルだけ</button></div></div>
-    <p class="note">「ボーカルを消す／だけ」は、真ん中から聞こえる音を引き算・強調する仕組みなので、曲によっては効きが弱くなります。</p>
     <div class="row"><span class="lab">ADD</span><button class="btn" id="beatOn" style="flex:1">BEAT OFF</button><button class="btn jp" id="dRoll" style="flex:1" aria-label="押している間ドラムロール">ドラムロール</button></div>
-    <p class="note" style="margin:0 0 2px">足したBEATの太鼓ごとの音量（左のボタンでミュート）</p>
-    <div class="bars" id="bpB"></div>
     <div class="cuts rolls"><span class="lab">ROLL</span><button data-roll="4">1/4</button><button data-roll="8">1/8</button><button data-roll="16">1/16</button><button data-roll="32">1/32</button><button class="bldT" aria-label="ロール中にフィルターが開いていくビルドアップ">BUILD</button></div>
-    <div class="row"><label class="f" style="flex:1;grid-template-columns:2.6em 1fr 2.6em">VOL<input type="range" id="bvol" min="0" max="120" value="80"><output id="bvolo">80</output></label></div>
+    <div class="caps" id="caps"><span class="lab">CAPTURE</span><button data-cap="0"></button><button data-cap="1"></button><button data-cap="2"></button><button data-cap="3"></button></div>
+    <div class="row capm"><span class="lab jp">とり方</span><div class="seg" id="capm"><button data-cm="0">ドラムだけ抜く</button><button data-cm="1">まるごと</button></div></div>
     <div class="chips genres" id="genres"></div>
-    <div class="row"><span class="lab">GRID</span><div class="bpm"><button class="btn" data-hx="0.5" aria-label="BPMを半分に">÷2</button><b id="gbpm">—</b><button class="btn" data-hx="2" aria-label="BPMを倍に">×2</button></div>
-      <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><button class="btn" id="clk" style="flex:none" aria-label="曲の拍に合わせたクリック音">CLICK</button></div>
-    <div class="row"><button class="btn jp" id="tap">TAPでBPM</button><button class="btn jp" id="one">今が1拍目！</button><button class="btn jp" id="redet">ビート再検出</button></div>
+    <div class="lab sub">足したBEATの太鼓ごとの音量（左のボタンでミュート）</div>
+    <div class="bars" id="bpB"></div>
+    <div class="row"><label class="f" style="flex:1;grid-template-columns:2.6em 1fr 2.6em">VOL<input type="range" id="bvol" min="0" max="120" value="80"><output id="bvolo">80</output></label></div>
+    <div class="row"><span class="lab">VOCAL</span><div class="seg" id="voc"><button data-v="0">そのまま</button><button data-v="1">ボーカルを消す</button><button data-v="2">ボーカルだけ</button></div></div>
   </section>
 
-  <section class="card" data-pg="remix" aria-label="イコライザー">
-    <h2>EQ <b>イコライザー</b><button class="btn jp" id="eqFlat" style="margin-left:auto;min-height:34px;font-size:12px">フラット</button></h2>
-    <div class="veq" id="eqB"></div>
-    <p class="note">曲・BEAT・パッドの全体にかかります。バーを指で上げ下げ（真ん中の線が0、上で強く・下で弱く）。2回タップで0に戻ります。</p>
-  </section>
   <section class="card" data-pg="pads" aria-label="サンプル">
     <h2>SAMPLES <b>音を被せる</b><button class="btn jp" id="arr" style="margin-left:auto;min-height:34px;font-size:12px">並べ替え</button></h2>
     <div class="pads" id="pads"></div>
@@ -369,17 +387,41 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
 
   <section class="card" data-pg="remix" aria-label="エフェクト">
     <h2>FX <b>エフェクト</b></h2>
+    <div class="hold"><button id="tstop">TAPE STOP</button><button data-h="pull">PULL UP</button><button id="thr" data-h="thr">ECHO OUT</button><button id="wash" data-h="wash">WASH</button></div>
     <div class="xy" id="xy"><div class="xyd" id="xyd"></div><span class="xl">こもらせる</span><span class="xr">シャリシャリ</span><span class="xv" id="xyv">FILTER OFF</span></div>
     <div class="sw"><span>フィルターを指を離しても固定する</span><button class="tg" id="fhold" aria-label="フィルター固定"></button></div>
     <label class="f">REVERB<input type="range" id="frev" min="0" max="100" value="0"><output id="frevo">0</output></label>
     <label class="f">ECHO<input type="range" id="fdly" min="0" max="100" value="0"><output id="fdlyo">0</output></label>
     <label class="f">LO-FI<input type="range" id="fcr" min="0" max="100" value="0"><output id="fcro">0</output></label>
-    <div class="hold"><button id="tstop">TAPE STOP</button><button data-h="pull">PULL UP</button><button id="thr" data-h="thr">ECHO OUT</button><button id="wash" data-h="wash">WASH</button></div>
-    <p class="note">ROLLは押している間だけ、スネアを拍に合わせて連打（だんだん強く）。BUILDが光っていると、ロール中に曲の低音が抜けてノイズが上がっていき、離した瞬間にドンと戻ります。PULL UPはレゲエの「プルアップ！」。曲をギュルルッと巻き戻して、次の小節の頭でCUE 1（なければ曲の頭）からもう一回。BEATは止まらずに鳴り続けます。TAPE STOP・ECHO OUT・WASHは押している間だけかかります。TAPE STOPは離すと、止まっていた間も曲が進んでいたことにして、ビートの位置そのままで元の曲に戻ります。</p>
   </section>
 
-  <section class="card" data-pg="remix" aria-label="そのほか">
+  <section class="card" data-pg="remix" aria-label="スピード">
+    <h2>SPEED <b>速さを変える</b></h2>
+    <div class="big"><b id="spd">×1.00</b><span id="spdb">BPM — → —</span></div>
+    <div class="chips" id="presets"></div>
+    <input type="range" id="spr" min="50" max="150" step="1" value="100" aria-label="スピード">
+    <div class="sw"><span>ピッチを保つ（声の高さを変えずに速さだけ変える）</span><button class="tg" id="keep" aria-label="ピッチを保つ"></button></div>
+  </section>
+
+  <section class="card" data-pg="remix" aria-label="イコライザー">
+    <h2>EQ <b>イコライザー</b><button class="btn jp" id="eqFlat" style="margin-left:auto;min-height:34px;font-size:12px">フラット</button></h2>
+    <div class="veq" id="eqB"></div>
+    <p class="note">曲・BEAT・パッドの全体にかかります。バーを指で上げ下げ（真ん中の線が0、上で強く・下で弱く）。2回タップで0に戻ります。</p>
+  </section>
+
+  <section class="card" data-pg="remix" aria-label="設定">
+    <h2>SETUP <b>ビートの合わせ・設定</b></h2>
+    <div class="row"><span class="lab">GRID</span><div class="bpm"><button class="btn" data-hx="0.5" aria-label="BPMを半分に">÷2</button><b id="gbpm">—</b><button class="btn" data-hx="2" aria-label="BPMを倍に">×2</button></div>
+      <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div><button class="btn" id="clk" style="flex:none" aria-label="曲の拍に合わせたクリック音">CLICK</button></div>
+    <div class="row"><button class="btn jp" id="tap">TAPでBPM</button><button class="btn jp" id="one">今が1拍目！</button><button class="btn jp" id="redet">ビート再検出</button></div>
     <div class="row"><button class="btn jp" id="load2">ライブラリを開く</button><button class="btn jp" id="styo">スタイルを変える</button><button class="btn jp" id="reset">設定を全部戻す</button></div>
+    <details class="help"><summary>使い方メモ</summary>
+      <p class="note">ROLLは押してる間だけ細かくループ。離すと、曲は止まらず進んでいた位置から続きが鳴るよ</p>
+      <p class="note">左のボタンで「消す／戻す」。バーは指で触ったところがそのままの量（左＝消える・真ん中＝元の音・右＝強く）。2回タップで真ん中に戻る。</p>
+      <p class="note">「ボーカルを消す／だけ」は、真ん中から聞こえる音を引き算・強調する仕組みなので、曲によっては効きが弱くなります。</p>
+      <p class="note">ROLLは押している間だけ、スネアを拍に合わせて連打（だんだん強く）。BUILDが光っていると、ロール中に曲の低音が抜けてノイズが上がっていき、離した瞬間にドンと戻ります。PULL UPはレゲエの「プルアップ！」。曲をギュルルッと巻き戻して、次の小節の頭でCUE 1（なければ曲の頭）からもう一回。BEATは止まらずに鳴り続けます。TAPE STOP・ECHO OUT・WASHは押している間だけかかります。TAPE STOPは離すと、止まっていた間も曲が進んでいたことにして、ビートの位置そのままで元の曲に戻ります。</p>
+      <p class="note">CAPTUREは、いま鳴っている1小節をボタンに取り込んで、ほかの曲のテンポに合わせてループさせる機能。空のボタンをタップで取り込み、もう一度タップで鳴らす／止める、長押しで消去。「ドラムだけ抜く」はドラムっぽい音だけを残す処理なので、曲によってはほかの楽器が少し残ります。</p>
+    </details>
     <p class="note">● RECを押すと、いま聴こえている音（リミックス）をそのまま録音してWAVで保存できます。個人で楽しむためのアプリです。Apple Musicなど保護された配信曲は読み込めません。作ったリミックスをSNSなどで公開するときは、元の曲の権利者の許可が必要です。</p>
   </section>
 </div>
@@ -664,7 +706,7 @@ function updLoop(){if(!dS)return;dS.send({t:'loop',ab:loopAB&&song?[loopAB[0]/sf
 function setDeckBuf(useS){if(!song||!dS)return;const orig=dS.has?posNow():pausedP,b=useS?str:song.buf;curStr=!!useS;dS.bsr=b.sampleRate;dS.n=b.length;dS.has=true;
   dS.send({t:'buf',L:b.getChannelData(0),R:b.getChannelData(1),bsr:b.sampleRate,pos:Math.max(1,orig/sf()*b.sampleRate)});dS.send({t:'base',v:curStr?1:S.rate});updLoop()}
 function startSrc(p){if(!song)return;ctx();if(!dS.has)setDeckBuf(false);if(p!=null)dS.send({t:'pos',p:Math.max(1,p/sf()*dS.bsr)});dS.send({t:'motor',on:true});dS.motor=true;dS.ended=false;playing=true;lock=true;schedN=null;cutK=null;ui()}
-function pause(){if(!dS)return;if(pull)pullCancel();pausedP=posNow();dS.send({t:'motor',on:false,tau:.18});dS.motor=false;playing=false;ui()}
+function pause(){if(!dS)return;if(ac)capStopAt(ac.currentTime);if(pull)pullCancel();pausedP=posNow();dS.send({t:'motor',on:false,tau:.18});dS.motor=false;playing=false;ui()}
 function seek(p){p=Math.max(0,Math.min(dur()-.01,p));if(loopAB&&(p<loopAB[0]||p>=loopAB[1])){loopAB=null;loopU=null;loopBars=0;updLoop()}pausedP=p;if(dS&&dS.has)dS.send({t:'pos',p:Math.max(1,p/sf()*dS.bsr)});schedN=null;cutK=null;ui()}
 function setRate(r){S.rate=Math.round(r*100)/100;save();if(!dS||!dS.has){ui();return}
   if(S.keep&&Math.abs(S.rate-1)>.001){if(strRate===S.rate&&str)setDeckBuf(true);else{if(curStr)setDeckBuf(false);dS.send({t:'base',v:S.rate});scheduleStretch()}}
@@ -924,6 +966,50 @@ function gridNow(){const now=ac.currentTime,sp=speedNow();
   if(lastLocked||freeT0==null){if(freeT0==null){freeBD=song&&song.beats?beatDurAt(posNow())/S.rate:60/96;freeT0=now}lastLocked=false}
   return{L:false,u:(now-freeT0)/freeBD,now}}
 function toReal(G,u){return G.L?G.now+(timeOfBeat(u)-G.p)/S.rate:freeT0+u*freeBD}
+// ドラムだけ抜き出す：音の「横に伸びる成分＝和音・声・ベース」をはっきりしたものだけ引き、「縦に立つ成分＝打楽器」を残す。低音は長めに見てキックを守る
+async function drumsOnly(chs,sr,prog){const N=2048,H=512,B=N/2+1,len=chs[0].length,nF=Math.ceil((len+N)/H)+1,TAU=Math.PI*2,win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(TAU*i/N);
+  const fft=(re,im,inv)=>{const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+    for(let l=2;l<=n;l<<=1){const a=(inv?2:-2)*Math.PI/l,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=l){let cr=1,ci=0;for(let j=0;j<l/2;j++){const p=i+j,q=p+l/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}};
+  const C=chs.length,RE=chs.map(()=>new Float32Array(nF*B)),IM=chs.map(()=>new Float32Array(nF*B)),M=new Float32Array(nF*B),re=new Float32Array(N),im=new Float32Array(N);
+  for(let f=0;f<nF;f++){const s0=f*H-N;for(let c=0;c<C;c++){const x=chs[c];for(let i=0;i<N;i++){const k=s0+i;re[i]=k>=0&&k<len?x[k]*win[i]:0;im[i]=0}fft(re,im,false);
+      for(let k=0;k<B;k++){RE[c][f*B+k]=re[k];IM[c][f*B+k]=im[k];M[f*B+k]+=Math.hypot(re[k],im[k])}}}
+  if(prog)await prog(.3);
+  // 横方向（時間）と縦方向（周波数）のメディアン
+  const LF=17,Hm=new Float32Array(nF*B),Pm=new Float32Array(nF*B),tmp=new Float32Array(81);
+  const med=(n)=>{const a=tmp.subarray(0,n);a.sort();return a[n>>1]};
+  for(let k=0;k<B;k++){const fk=k*sr/N,lt=fk<200?81:31;for(let f=0;f<nF;f++){let n=0;for(let d=-(lt>>1);d<=lt>>1;d++){const g=f+d;tmp[n++]=g>=0&&g<nF?M[g*B+k]:0}Hm[f*B+k]=med(n)}}
+  if(prog)await prog(.6);
+  for(let f=0;f<nF;f++)for(let k=0;k<B;k++){let n=0;for(let d=-(LF>>1);d<=LF>>1;d++){const g=k+d;tmp[n++]=g>=0&&g<B?M[f*B+g]:0}Pm[f*B+k]=med(n)}
+  if(prog)await prog(.85);
+  const out=chs.map(()=>new Float32Array(len)),ws=new Float32Array(len);
+  for(let f=0;f<nF;f++){const s0=f*H-N;
+    for(let c=0;c<C;c++){for(let k=0;k<B;k++){const i=f*B+k,h=Hm[i],p=Pm[i],m=1-h*h/(h*h+4*p*p+1e-12);re[k]=RE[c][i]*m;im[k]=IM[c][i]*m;if(k>0&&k<N/2){re[N-k]=re[k];im[N-k]=-im[k]}}
+      fft(re,im,true);const y=out[c];for(let i=0;i<N;i++){const q=s0+i;if(q>=0&&q<len)y[q]+=re[i]/N*win[i]}}
+    for(let i=0;i<N;i++){const q=s0+i;if(q>=0&&q<len)ws[q]+=win[i]*win[i]}}
+  for(const y of out)for(let i=0;i<len;i++)if(ws[i]>1e-3)y[i]/=ws[i];return out}
+
+/* ---------- CAPTURE: いまの1小節をボタンに取り込み、ほかの曲のテンポに合わせてループ ---------- */
+let CAP=[null,null,null,null],capBufs=[],capOn=-1,capSrc=null,capBus=null,capBusy=false;
+function capBuf(i){if(!ac||!CAP[i])return null;if(!capBufs[i]){const c=CAP[i],b=ac.createBuffer(2,c.L.length,c.sr);b.getChannelData(0).set(c.L);b.getChannelData(1).set(c.R);capBufs[i]=b}return capBufs[i]}
+function capStopAt(t){if(capSrc){try{capSrc.g.gain.setTargetAtTime(0,t,.006);capSrc.s.stop(t+.06)}catch(e){}capSrc=null}}
+function playCap(t,barDur,ph){const b=capBuf(capOn);if(!b||!(barDur>.2))return;if(!capBus){capBus=g(1);capBus.connect(beatBus)}capStopAt(t);
+  const s=ac.createBufferSource(),gg=g(0);s.buffer=b;s.playbackRate.value=Math.max(.5,Math.min(2,b.duration/barDur));s.connect(gg);gg.connect(capBus);
+  gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(1,t+.003);s.start(t,Math.max(0,Math.min(b.duration-.01,ph*b.duration)));capSrc={s,g:gg}}
+function capToggle(i){ctx();if(capOn===i){capOn=-1;capStopAt(ac.currentTime);renderCaps();return}capOn=i;
+  if(playing&&song){const G=gridNow();if(G.L){const b0=song.b0||0,ub=b0+4*Math.floor((G.u-b0)/4+1e-6),bd=toReal(G,ub+4)-toReal(G,ub);playCap(ac.currentTime+.01,bd,Math.max(0,(G.u-ub)/4))}}renderCaps()}
+async function capTake(i){if(!song||!song.beats){toast('先に曲を読み込んでね');return}if(capBusy)return;capBusy=true;ctx();
+  try{const u=beatPosAt(posNow()),b0=song.b0||0,ub=b0+4*Math.floor((u-b0)/4+1e-6),a=timeOfBeat(ub),e=timeOfBeat(ub+4),buf=song.buf,sr=buf.sampleRate,M=Math.round(.3*sr);
+    const i0=Math.round(a*sr),i1=Math.round(e*sr),s0=Math.max(0,i0-M),s1=Math.min(buf.length,i1+M);if(i1-i0<sr*.3)throw 0;
+    let ch=[buf.getChannelData(0).slice(s0,s1),buf.getChannelData(buf.numberOfChannels>1?1:0).slice(s0,s1)];
+    if(S.capMode!==1){busy(true,'ドラムを抜き出し中…','1小節ぶん');await new Promise(z=>setTimeout(z,30));ch=await drumsOnly(ch,sr,()=>new Promise(z=>setTimeout(z,0)))}
+    const L=ch[0].slice(i0-s0,i1-s0),R=ch[1].slice(i0-s0,i1-s0),fi=Math.round(sr*.001),fo=Math.round(sr*.006),n=L.length;
+    for(let k=0;k<fi;k++){const w=k/fi;L[k]*=w;R[k]*=w}for(let k=0;k<fo;k++){const w=k/fo;L[n-1-k]*=w;R[n-1-k]*=w}
+    CAP[i]={L,R,sr,name:song.name};capBufs[i]=null;iset('cap'+i,CAP[i]);toast(`CAPTURE ${i+1} に1小節とったよ（タップで鳴らす）`);buzz()}
+  catch(err){toast('うまく取れなかった…再生位置を少し進めてもう一度')}finally{busy(false);capBusy=false;renderCaps()}}
+function capDel(i){if(!CAP[i])return;if(capOn===i){capOn=-1;if(ac)capStopAt(ac.currentTime)}CAP[i]=null;capBufs[i]=null;iset('cap'+i,null);renderCaps();toast(`CAPTURE ${i+1} を消したよ`)}
+function renderCaps(){document.querySelectorAll('[data-cap]').forEach(b=>{const i=+b.dataset.cap,c=CAP[i];b.classList.toggle('full',!!c);b.classList.toggle('on',capOn===i);b.textContent='';
+  const t=document.createElement('b'),m=document.createElement('small');t.textContent=c?String(i+1):'＋';m.textContent=c?c.name:'1小節とる';b.append(t,m)});
+  document.querySelectorAll('#capm button').forEach(b=>b.classList.toggle('on',+b.dataset.cm===(S.capMode===1?1:0)))}
 let schedWrap=false,prevGU=0;
 function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.now,AH=.16,b0=song&&song.b0!=null?song.b0:0,V={X:1,x:.6,g:.3},G2=GEN[S.genre];
   const cur=Math.ceil(G.u*4-1e-6);
@@ -935,6 +1021,7 @@ function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.n
   const off=()=>schedWrap?(loopAB[1]-loopAB[0])/S.rate:0,R=u=>toReal(G,u)+off();
   while(true){if(LPs&&schedN>=eU){if(schedWrap)break;schedN=sU;schedWrap=true}else if(LP&&!LPs&&timeOfBeat(schedN/4)>=loopAB[1]-.002)break;
     const t=R(schedN/4);if(t>now+AH)break;
+    if(capOn>=0&&playing&&G.L&&t>=now-.012&&((schedN-4*b0)%16+16)%16===0)playCap(Math.max(now,t),R((schedN+16)/4)-t,0);
     if(t>=now-.012&&S.clk&&G.L&&schedN%4===0){const st=((schedN-4*b0)%16+16)%16;hitClick(st===0,Math.max(now,t))}
     if(t>=now-.012&&beatOn){const st=((schedN-4*b0)%16+16)%16,tb=G2.sw&&(schedN&1)?R((schedN+G2.sw)/4):t;for(const[k,pat]of Object.entries(G2.p)){const m=Math.max(1,pat.length/16|0),nd=((G2.nd&&G2.nd[k])||0)/1000;for(let j=0;j<m;j++){const v=V[pat[st*m+j]];if(v)hitBeat(k,Math.max(now,(j?R((schedN+j/m)/4):tb)+nd),v)}}}schedN++}
   if(roll){const r=roll,stp=()=>{if(!r.acc)return r.st;const e=r.nu-r.u0;return e<1?.5:e<2?.25:.125};if(r.nu<G.u-1||r.nu>G.u+8){const s0=stp();r.nu=Math.ceil(G.u/s0-1e-6)*s0;r.u0=G.u}
@@ -1235,6 +1322,10 @@ $('#lpDbl').onclick=()=>{if(!loopU||lroll)return;setLoopU(loopU[0],loopU[1]*2);b
 function beatJump(dir){if(!song||lroll)return;ctx();const p=posNow(),u=beatPosAt(p);
   if(loopU){const[ua,len]=loopU,nu=ua+dir*len;if(timeOfBeat(nu)<0||timeOfBeat(nu+len)>dur())return;setLoopU(nu,len);jumpTo(timeOfBeat(u+dir*len))}
   else{const t=timeOfBeat(u+dir*4);if(t<0||t>dur()-.1)return;jumpTo(t)}buzz()}
+{let cp=null;document.querySelectorAll('[data-cap]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();cp={i:+b.dataset.cap,t:Date.now(),id:e.pointerId};b.classList.add('press')});
+  const up=e=>{b.classList.remove('press');if(!cp||cp.id!==e.pointerId)return;const{i,t}=cp;cp=null;if(Date.now()-t>600){capDel(i);return}if(!CAP[i])capTake(i);else capToggle(i);buzz()};
+  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',()=>{cp=null;b.classList.remove('press')});b.addEventListener('contextmenu',e=>e.preventDefault())})}
+$('#capm').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b)return;S.capMode=+b.dataset.cm;save();renderCaps()};
 $('#bjL').onclick=()=>beatJump(-1);$('#bjR').onclick=()=>beatJump(1);
 document.querySelectorAll('[data-lr]').forEach(b=>{const len=+b.dataset.lr;
   b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}if(!song){toast('先に曲を読み込んでね');return}if(!playing){toast('再生中に押してね');return}lrollStart(len);if(lroll)b.classList.add('on');buzz()});
@@ -1310,8 +1401,10 @@ document.querySelectorAll('[data-h=thr],[data-h=wash]').forEach(b=>{const k=b.da
 $('#reset').onclick=()=>{S.xf=.5;S.curve=0;S.ham=false;applyFader();S.rate=1;S.voc=0;S.fx={rev:0,dly:0,cr:0,x:.5,y:.2,hold:false};fxX=.5;fxY=.2;kill.fill(false);beatOn=false;loopAB=null;loopU=null;loopBars=0;S.iso=[.5,.5,.5];S.bp=[1,1,1];S.eq=[0,0,0,0,0];applyEq();typeof isoKn!=='undefined'&&[...isoKn,...bpKn,...eqKn].forEach(k=>k.refresh());setRate(1);applyIso();applyVoc();fxApply();save();ui();toast('設定を戻したよ（曲とパッドはそのまま）')};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac)ac.resume().catch(()=>{})});
 
+function setVars(){try{const t=document.querySelector('.top'),m=document.querySelector('.mini'),land=matchMedia('(orientation:landscape) and (max-height:620px)').matches;let h=t?t.offsetHeight:54;if(land&&m&&m.offsetHeight)h=Math.max(h,m.getBoundingClientRect().bottom+scrollY+4);document.documentElement.style.setProperty('--toph',Math.round(h)+'px')}catch(e){}}
+addEventListener('resize',()=>{setVars();requestAnimationFrame(()=>{drawWave();drawTT()})});addEventListener('orientationchange',()=>setTimeout(()=>{setVars();drawWave();drawTT()},250));
 function go(pg){if(!['remix','scratch','pads'].includes(pg))pg='remix';document.body.dataset.pg=pg;document.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===pg));
-  try{if(location.hash!=='#'+pg)history.replaceState(null,'','#'+pg)}catch(e){}scrollTo(0,0);requestAnimationFrame(()=>{drawWave();drawTT()})}
+  setVars();try{if(location.hash!=='#'+pg)history.replaceState(null,'','#'+pg)}catch(e){}scrollTo(0,0);requestAnimationFrame(()=>{drawWave();drawTT()})}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{go(b.dataset.go);buzz()});
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 $('#mplay').onclick=()=>$('#play').click();$('#mbeat').onclick=()=>$('#beatOn').click();
@@ -1320,7 +1413,7 @@ renderPads();ui();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js',{scope:'../',updateViaCache:'none'}).catch(()=>{})}catch(e){}
 idb().then(async()=>{if((S.padv||1)<2){try{const old=[];for(let o=0;o<12;o++)old[o]=await iget('pad'+o);const pv=[];
     for(let n=0;n<12;n++){const o=[0,1,7,11,5,8,2,4,10,3,9,6][n];await iset('pad'+n,old[o]||null);if(S.pv[o]!=null)pv[n]=S.pv[o]}S.pv=pv;S.pn={};S.padv=2;saveNow()}catch(e){}}
-  for(let i=0;i<PADS.length;i++){const v=await iget('pad'+i);if(v)padCustom[i]=v}renderPads();if(ac)buildPads();await libInit()});
+  for(let i=0;i<PADS.length;i++){const v=await iget('pad'+i);if(v)padCustom[i]=v}renderPads();if(ac)buildPads();for(let i=0;i<4;i++){try{const v=await iget('cap'+i);if(v&&v.L)CAP[i]=v}catch(e){}}renderCaps();await libInit()});
 }
 </script>
 </body>
