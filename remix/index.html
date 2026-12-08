@@ -367,6 +367,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
     <div class="row"><span class="lab">ADD</span><button class="btn" id="beatOn" style="flex:1">BEAT OFF</button><button class="btn jp" id="dRoll" style="flex:1" aria-label="押している間ドラムロール">ドラムロール</button></div>
     <div class="cuts rolls"><span class="lab">ROLL</span><button data-roll="4">1/4</button><button data-roll="8">1/8</button><button data-roll="16">1/16</button><button data-roll="32">1/32</button><button class="bldT" aria-label="ロール中にフィルターが開いていくビルドアップ">BUILD</button></div>
     <div class="caps" id="caps"><span class="lab">CAPTURE</span><button data-cap="0"></button><button data-cap="1"></button><button data-cap="2"></button><button data-cap="3"></button></div>
+    <div class="row capm"><span class="lab jp">長さ</span><div class="seg" id="capl"><button data-cl="1">1小節</button><button data-cl="2">2小節（フィル入りもOK）</button></div></div>
     <div class="row capm"><span class="lab jp">とり方</span><div class="seg" id="capm"><button data-cm="0">ドラムだけ抜く</button><button data-cm="1">まるごと</button></div></div>
     <div class="sw capsw"><span>CAPTUREを鳴らしている間、元の曲の低音（キック・ベース）を自動で消す</span><button class="tg" id="capBass" aria-label="CAPTURE中は低音を自動で消す"></button></div>
     <div class="chips genres" id="genres"></div>
@@ -421,7 +422,7 @@ body[data-theme=chicago] .xy span,body[data-theme=grey990] .xy span{color:#d9d4c
       <p class="note">左のボタンで「消す／戻す」。バーは指で触ったところがそのままの量（左＝消える・真ん中＝元の音・右＝強く）。2回タップで真ん中に戻る。</p>
       <p class="note">「ボーカルを消す／だけ」は、真ん中から聞こえる音を引き算・強調する仕組みなので、曲によっては効きが弱くなります。</p>
       <p class="note">ROLLは押している間だけ、スネアを拍に合わせて連打（だんだん強く）。BUILDが光っていると、ロール中に曲の低音が抜けてノイズが上がっていき、離した瞬間にドンと戻ります。PULL UPはレゲエの「プルアップ！」。曲をギュルルッと巻き戻して、次の小節の頭でCUE 1（なければ曲の頭）からもう一回。BEATは止まらずに鳴り続けます。TAPE STOP・ECHO OUT・WASHは押している間だけかかります。TAPE STOPは離すと、止まっていた間も曲が進んでいたことにして、ビートの位置そのままで元の曲に戻ります。</p>
-      <p class="note">CAPTUREは、いま鳴っている1小節をボタンに取り込んで、ほかの曲のテンポに合わせてループさせる機能。空のボタンをタップで取り込み、もう一度タップで鳴らす／止める、長押しで消去。「ドラムだけ抜く」はドラムっぽい音だけを残す処理なので、曲によってはほかの楽器が少し残ります。</p>
+      <p class="note">CAPTUREは、いま鳴っている1小節（または2小節）をボタンに取り込んで、ほかの曲のテンポに合わせてループさせる機能。空のボタンをタップで取り込み、もう一度タップで鳴らす／止める、長押しで消去。「ドラムだけ抜く」はドラムっぽい音だけを残す処理なので、曲によってはほかの楽器が少し残ります。</p>
     </details>
     <p class="note">● RECを押すと、いま聴こえている音（リミックス）をそのまま録音してWAVで保存できます。個人で楽しむためのアプリです。Apple Musicなど保護された配信曲は読み込めません。作ったリミックスをSNSなどで公開するときは、元の曲の権利者の許可が必要です。</p>
   </section>
@@ -993,24 +994,25 @@ async function drumsOnly(chs,sr,prog){const N=2048,H=512,B=N/2+1,len=chs[0].leng
 let CAP=[null,null,null,null],capBufs=[],capOn=-1,capSrc=null,capBus=null,capBusy=false;
 function capBuf(i){if(!ac||!CAP[i])return null;if(!capBufs[i]){const c=CAP[i],b=ac.createBuffer(2,c.L.length,c.sr);b.getChannelData(0).set(c.L);b.getChannelData(1).set(c.R);capBufs[i]=b}return capBufs[i]}
 function capStopAt(t){if(capSrc){try{capSrc.g.gain.setTargetAtTime(0,t,.006);capSrc.s.stop(t+.06)}catch(e){}capSrc=null}}
-function playCap(t,barDur,ph){const b=capBuf(capOn);if(!b||!(barDur>.2))return;if(!capBus){capBus=g(1);capBus.connect(beatBus)}capStopAt(t);
+function playCap(t,barDur,ph){const b=capBuf(capOn);if(!b||!(barDur>.2))return;/* barDur = 取り込んだ長さ（1〜2小節）が今の曲で占める時間 */if(!capBus){capBus=g(1);capBus.connect(beatBus)}capStopAt(t);
   const s=ac.createBufferSource(),gg=g(0);s.buffer=b;s.playbackRate.value=Math.max(.5,Math.min(2,b.duration/barDur));s.connect(gg);gg.connect(capBus);
   gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(1,t+.003);s.start(t,Math.max(0,Math.min(b.duration-.01,ph*b.duration)));capSrc={s,g:gg}}
+const capBarsOf=i=>CAP[i]&&CAP[i].bars===2?2:1;
 function capToggle(i){ctx();if(capOn===i){capOn=-1;capStopAt(ac.currentTime);applyIso();renderCaps();return}capOn=i;applyIso();
-  if(playing&&song){const G=gridNow();if(G.L){const b0=song.b0||0,ub=b0+4*Math.floor((G.u-b0)/4+1e-6),bd=toReal(G,ub+4)-toReal(G,ub);playCap(ac.currentTime+.01,bd,Math.max(0,(G.u-ub)/4))}}renderCaps()}
+  if(playing&&song){const G=gridNow();if(G.L){const nb=capBarsOf(i),b0=song.b0||0,ub=b0+4*nb*Math.floor((G.u-b0)/(4*nb)+1e-6),bd=toReal(G,ub+4*nb)-toReal(G,ub);playCap(ac.currentTime+.01,bd,Math.max(0,(G.u-ub)/(4*nb)))}}renderCaps()}
 async function capTake(i){if(!song||!song.beats){toast('先に曲を読み込んでね');return}if(capBusy)return;capBusy=true;ctx();
-  try{const u=beatPosAt(posNow()),b0=song.b0||0,ub=b0+4*Math.floor((u-b0)/4+1e-6),a=timeOfBeat(ub),e=timeOfBeat(ub+4),buf=song.buf,sr=buf.sampleRate,M=Math.round(.3*sr);
-    const i0=Math.round(a*sr),i1=Math.round(e*sr),s0=Math.max(0,i0-M),s1=Math.min(buf.length,i1+M);if(i1-i0<sr*.3)throw 0;
+  try{const nb=S.capBars===2?2:1,u=beatPosAt(posNow()),b0=song.b0||0,ub=b0+4*Math.floor((u-b0)/4+1e-6),a=timeOfBeat(ub),e=timeOfBeat(ub+4*nb),buf=song.buf,sr=buf.sampleRate,M=Math.round(.3*sr);
+    const i0=Math.round(a*sr),i1=Math.round(e*sr),s0=Math.max(0,i0-M),s1=Math.min(buf.length,i1+M);if(i1-i0<sr*.3||ub+4*nb>song.beats.length+8)throw 0;
     let ch=[buf.getChannelData(0).slice(s0,s1),buf.getChannelData(buf.numberOfChannels>1?1:0).slice(s0,s1)];
-    if(S.capMode!==1){busy(true,'ドラムを抜き出し中…','1小節ぶん');await new Promise(z=>setTimeout(z,30));ch=await drumsOnly(ch,sr,()=>new Promise(z=>setTimeout(z,0)))}
+    if(S.capMode!==1){busy(true,'ドラムを抜き出し中…',nb+'小節ぶん');await new Promise(z=>setTimeout(z,30));ch=await drumsOnly(ch,sr,()=>new Promise(z=>setTimeout(z,0)))}
     const L=ch[0].slice(i0-s0,i1-s0),R=ch[1].slice(i0-s0,i1-s0),fi=Math.round(sr*.001),fo=Math.round(sr*.006),n=L.length;
     for(let k=0;k<fi;k++){const w=k/fi;L[k]*=w;R[k]*=w}for(let k=0;k<fo;k++){const w=k/fo;L[n-1-k]*=w;R[n-1-k]*=w}
-    CAP[i]={L,R,sr,name:song.name};capBufs[i]=null;iset('cap'+i,CAP[i]);toast(`CAPTURE ${i+1} に1小節とったよ（タップで鳴らす）`);buzz()}
+    CAP[i]={L,R,sr,name:song.name,bars:nb};capBufs[i]=null;iset('cap'+i,CAP[i]);toast(`CAPTURE ${i+1} に${nb}小節とったよ（タップで鳴らす）`);buzz()}
   catch(err){toast('うまく取れなかった…再生位置を少し進めてもう一度')}finally{busy(false);capBusy=false;renderCaps()}}
 function capDel(i){if(!CAP[i])return;if(capOn===i){capOn=-1;if(ac)capStopAt(ac.currentTime);applyIso()}CAP[i]=null;capBufs[i]=null;iset('cap'+i,null);renderCaps();toast(`CAPTURE ${i+1} を消したよ`)}
 function renderCaps(){document.querySelectorAll('[data-cap]').forEach(b=>{const i=+b.dataset.cap,c=CAP[i];b.classList.toggle('full',!!c);b.classList.toggle('on',capOn===i);b.textContent='';
-  const t=document.createElement('b'),m=document.createElement('small');t.textContent=c?String(i+1):'＋';m.textContent=c?c.name:'1小節とる';b.append(t,m)});
-  document.querySelectorAll('#capm button').forEach(b=>b.classList.toggle('on',+b.dataset.cm===(S.capMode===1?1:0)));const cb=$('#capBass');if(cb)cb.classList.toggle('on',S.capBass!==false)}
+  const t=document.createElement('b'),m=document.createElement('small');t.textContent=c?String(i+1):'＋';m.textContent=c?(c.bars===2?'2小節・':'')+c.name:(S.capBars===2?'2小節とる':'1小節とる');b.append(t,m)});
+  document.querySelectorAll('#capm button').forEach(b=>b.classList.toggle('on',+b.dataset.cm===(S.capMode===1?1:0)));document.querySelectorAll('#capl button').forEach(b=>b.classList.toggle('on',+b.dataset.cl===(S.capBars===2?2:1)));const cb=$('#capBass');if(cb)cb.classList.toggle('on',S.capBass!==false)}
 let schedWrap=false,prevGU=0;
 function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.now,AH=.16,b0=song&&song.b0!=null?song.b0:0,V={X:1,x:.6,g:.3},G2=GEN[S.genre];
   const cur=Math.ceil(G.u*4-1e-6);
@@ -1022,7 +1024,7 @@ function clkTick(){if(!ac||ac.state!=='running')return;const G=gridNow(),now=G.n
   const off=()=>schedWrap?(loopAB[1]-loopAB[0])/S.rate:0,R=u=>toReal(G,u)+off();
   while(true){if(LPs&&schedN>=eU){if(schedWrap)break;schedN=sU;schedWrap=true}else if(LP&&!LPs&&timeOfBeat(schedN/4)>=loopAB[1]-.002)break;
     const t=R(schedN/4);if(t>now+AH)break;
-    if(capOn>=0&&playing&&G.L&&t>=now-.012&&((schedN-4*b0)%16+16)%16===0)playCap(Math.max(now,t),R((schedN+16)/4)-t,0);
+    if(capOn>=0&&playing&&G.L&&t>=now-.012){const cn=16*capBarsOf(capOn);if(((schedN-4*b0)%cn+cn)%cn===0)playCap(Math.max(now,t),R((schedN+cn)/4)-t,0)}
     if(t>=now-.012&&S.clk&&G.L&&schedN%4===0){const st=((schedN-4*b0)%16+16)%16;hitClick(st===0,Math.max(now,t))}
     if(t>=now-.012&&beatOn){const st=((schedN-4*b0)%16+16)%16,tb=G2.sw&&(schedN&1)?R((schedN+G2.sw)/4):t;for(const[k,pat]of Object.entries(G2.p)){const m=Math.max(1,pat.length/16|0),nd=((G2.nd&&G2.nd[k])||0)/1000;for(let j=0;j<m;j++){const v=V[pat[st*m+j]];if(v)hitBeat(k,Math.max(now,(j?R((schedN+j/m)/4):tb)+nd),v)}}}schedN++}
   if(roll){const r=roll,stp=()=>{if(!r.acc)return r.st;const e=r.nu-r.u0;return e<1?.5:e<2?.25:.125};if(r.nu<G.u-1||r.nu>G.u+8){const s0=stp();r.nu=Math.ceil(G.u/s0-1e-6)*s0;r.u0=G.u}
@@ -1327,6 +1329,7 @@ function beatJump(dir){if(!song||lroll)return;ctx();const p=posNow(),u=beatPosAt
   const up=e=>{b.classList.remove('press');if(!cp||cp.id!==e.pointerId)return;const{i,t}=cp;cp=null;if(Date.now()-t>600){capDel(i);return}if(!CAP[i])capTake(i);else capToggle(i);buzz()};
   b.addEventListener('pointerup',up);b.addEventListener('pointercancel',()=>{cp=null;b.classList.remove('press')});b.addEventListener('contextmenu',e=>e.preventDefault())})}
 $('#capBass').onclick=()=>{S.capBass=S.capBass===false;save();applyIso();renderCaps();buzz()};
+$('#capl').onclick=e=>{const b=e.target.closest('[data-cl]');if(!b)return;S.capBars=+b.dataset.cl;save();renderCaps()};
 $('#capm').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b)return;S.capMode=+b.dataset.cm;save();renderCaps()};
 $('#bjL').onclick=()=>beatJump(-1);$('#bjR').onclick=()=>beatJump(1);
 document.querySelectorAll('[data-lr]').forEach(b=>{const len=+b.dataset.lr;
