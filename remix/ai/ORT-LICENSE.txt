@@ -1,0 +1,2 @@
+onnxruntime-web 1.22.0 (Microsoft) — MIT License
+https://github.com/microsoft/onnxruntime/blob/main/LICENSE
